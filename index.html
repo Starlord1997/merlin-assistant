@@ -1,0 +1,3137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>梅林小助手</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<style>
+:root{--bg:#0f0f1a;--card:#1a1a2e;--border:#2d2d44;--text:#e0e0e0;--muted:#888;--accent:#7c3aed;--accent2:#a78bfa;--green:#22c55e;--red:#ef4444;--yellow:#eab308;--blue:#3b82f6;--wolf:#ef4444;--god:#22c55e;--villager:#888}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:12px;padding-bottom:80px}
+h1{text-align:center;font-size:1.3em;color:var(--accent2);margin-bottom:12px}
+h2{font-size:1.1em;color:var(--accent2);margin-bottom:10px}
+.screen{display:none}.screen.active{display:block}
+.btn{padding:10px 16px;border:none;border-radius:8px;font-size:1em;cursor:pointer;transition:all .2s}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:active{background:#6d28d9}
+.btn-secondary{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.btn-danger{background:var(--red);color:#fff}
+.btn-success{background:var(--green);color:#000}
+.btn-warn{background:var(--yellow);color:#000}
+.btn-group{display:flex;gap:8px;margin-top:10px}.btn-group .btn{flex:1}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px}
+.info-box{background:var(--card);border-left:4px solid var(--accent);border-radius:8px;padding:12px;margin:10px 0;font-size:.95em;line-height:1.6}
+.info-box.blue{border-left-color:var(--blue)}.info-box.green{border-left-color:var(--green)}
+.info-box.red{border-left-color:var(--red)}.info-box.yellow{border-left-color:var(--yellow)}
+.board-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.board-card{background:var(--card);border:2px solid var(--border);border-radius:10px;padding:12px;cursor:pointer;transition:all .2s}
+.board-card:active,.board-card.selected{border-color:var(--accent);background:#2d1f5e}
+.board-card h3{font-size:1em;color:var(--accent2)}.board-card p{font-size:.85rem;color:var(--muted);margin-top:4px}
+.player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin:12px 0}
+.player-card{background:var(--card);border:2px solid var(--border);border-radius:10px;padding:8px;text-align:center;cursor:pointer;transition:all .15s;position:relative}
+.player-card:active,.player-card.selected{border-color:var(--accent);background:#2d1f5e;box-shadow:0 0 0 2px var(--accent)}
+.player-card .num{font-size:.8em;color:var(--muted)}.player-card .pname{font-size:.95em;margin:2px 0}
+.player-card .role-info{font-size:.75em;color:var(--accent2);margin-top:2px}
+.player-card .tag{font-size:.7em;padding:2px 6px;border-radius:4px;display:inline-block;margin-top:2px}
+.player-card.dead{opacity:.35;pointer-events:none}
+.player-card.dead::after{content:'💀';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:1.5em}
+.player-card.unselectable{opacity:.5;pointer-events:none}
+.player-card.wolf-team{border-left:3px solid var(--wolf)}
+.player-card.god-team{border-left:3px solid var(--god)}
+.player-card.villager-team{border-left:3px solid var(--villager)}
+.player-card.police-mark::before{content:'👮';position:absolute;top:2px;right:4px;font-size:.9em}
+.player-card.police-selected{border-color:var(--yellow)!important;background:#2d2800!important;box-shadow:0 0 0 2px var(--yellow)}
+.player-card.withdraw-mark{border-color:var(--red)!important;background:#2d0000!important;box-shadow:0 0 0 2px var(--red)}
+.player-card.police-confirmed{border-color:var(--yellow)!important;background:#3d3800!important;box-shadow:0 0 0 4px var(--yellow),0 0 20px var(--yellow)!important;animation:police-pulse .8s infinite alternate}
+@keyframes police-pulse{0%{box-shadow:0 0 0 4px var(--yellow),0 0 20px var(--yellow)}100%{box-shadow:0 0 0 6px var(--yellow),0 0 35px var(--yellow)}}
+.player-card.sheriff::after{content:'🏅';position:absolute;top:2px;left:4px;font-size:.9em}
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);z-index:100;justify-content:center;align-items:center}
+.modal-overlay.active{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;max-width:360px;width:90%;max-height:80vh;overflow-y:auto}
+.modal h3{margin-bottom:12px;color:var(--accent2)}
+.role-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.role-item{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;cursor:pointer;font-size:.85em;text-align:center}
+.role-item:active{border-color:var(--accent);background:#2d1f5e}
+#game-result{margin:10px 0}#game-action{margin-top:10px}#game-info{margin:10px 0}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 20px;border-radius:8px;font-size:.9em;z-index:200;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+.bottom-bar{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--border);padding:10px 12px;display:flex;gap:8px;z-index:50}
+.vote-badge{font-size:.7em;background:var(--accent);color:#fff;border-radius:4px;padding:1px 5px;display:inline-block;margin-top:2px}
+.summary-section{margin:8px 0;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px}
+.summary-section h4{color:var(--accent2);margin-bottom:6px;font-size:.95em}
+.summary-day{margin:4px 0;padding:4px 8px;background:var(--card);border-radius:6px;font-size:.9em}
+.summary-identity{display:flex;justify-content:space-between;padding:3px 8px;font-size:.9em;border-bottom:1px solid var(--border)}
+.summary-identity:last-child{border-bottom:none}
+.counter{display:flex;align-items:center;gap:8px;margin:8px 0}
+.counter button{padding:4px 10px;font-size:1.1em;border-radius:6px;cursor:pointer}
+/* 全屏验人展示 */
+.identity-fullscreen{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#0a0a14;z-index:500;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none}
+.identity-fullscreen.active{display:flex}
+.identity-fullscreen .id-role-name{font-size:28vw;font-weight:900;color:#fff;text-align:center;line-height:1;letter-spacing:-.02em;text-shadow:0 0 40px rgba(255,255,255,.4),0 0 80px rgba(124,58,237,.5)}
+.identity-fullscreen .id-icon{font-size:18vw;text-align:center;margin-bottom:3vw}
+.identity-fullscreen .id-thumb{font-size:28vw;text-align:center;margin-top:4vw}
+.identity-fullscreen .id-hint{color:rgba(255,255,255,.35);font-size:3.5vw;position:absolute;bottom:6vw;letter-spacing:.1em}
+</style>
+</head>
+<body>
+
+<!-- ===== 板子选择页 ===== -->
+<div id="screen-board" class="screen active">
+  <h1>梅林小助手</h1>
+  <h2>选择板子</h2>
+  <div class="board-grid" id="board-grid"></div>
+  <div class="counter" style="justify-content:center;margin-top:12px">
+    <span>人数：</span>
+    <button class="btn btn-secondary" onclick="changeCount(-1)">-</button>
+    <span id="player-count-display" style="min-width:2em;text-align:center;font-weight:bold">12</span>
+    <button class="btn btn-secondary" onclick="changeCount(1)">+</button>
+    <span style="font-size:.85em;color:var(--muted)">（10~16人）</span>
+  </div>
+  <div style="text-align:center;margin-top:6px;color:var(--muted);font-size:.8em">
+    风声谍影固定12人，其他板子10~16人
+  </div>
+  <button class="btn btn-primary" style="width:100%;margin-top:14px;padding:12px" onclick="confirmBoard()">开始游戏</button>
+</div>
+
+<!-- ===== 角色分配页 ===== -->
+<div id="screen-setup" class="screen">
+  <h1>分配角色</h1>
+  <p style="color:var(--muted);font-size:.9em;margin-bottom:10px">点击玩家选择角色，或随机分配</p>
+  <div class="player-grid" id="setup-grid"></div>
+  <div class="btn-group">
+    <button class="btn btn-secondary" onclick="randomAssign()">随机分配</button>
+    <button class="btn btn-primary" onclick="confirmSetup()">确认开始</button>
+  </div>
+</div>
+
+<!-- ===== 游戏主页面 ===== -->
+<div id="screen-game" class="screen">
+  <h1 id="game-title"></h1>
+  <div class="card">
+    <div class="info-box blue" id="game-info"></div>
+    <div id="game-result"></div>
+    <div id="game-action"></div>
+  </div>
+  <div class="player-grid" id="game-grid"></div>
+  <div class="bottom-bar">
+    <button class="btn btn-secondary" style="flex:1" onclick="showRoleSummary()">查看身份</button>
+    <button class="btn btn-warn" style="flex:1" onclick="undoStep()">返回上一步</button>
+    <button class="btn btn-secondary" style="flex:1" onclick="confirmReset()">重新开始</button>
+  </div>
+</div>
+
+<!-- ===== 身份查看弹窗 ===== -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <h3>所有玩家身份</h3>
+    <div id="modal-content"></div>
+    <button class="btn btn-secondary" style="width:100%;margin-top:12px" onclick="closeModal()">关闭</button>
+  </div>
+</div>
+
+<!-- ===== 全屏身份展示 ===== -->
+<div id="identity-fullscreen" class="identity-fullscreen" onclick="toggleIdentityFullscreen()">
+  <div class="id-icon" id="id-fs-icon"></div>
+  <div class="id-role-name" id="id-fs-name"></div>
+  <div class="id-thumb" id="id-fs-thumb"></div>
+  <div class="id-hint">点击关闭</div>
+</div>
+
+<script src="engine.js?v=20260606133000"></script>
+<script>
+// ============================================================
+// 工具函数
+// ============================================================
+function $(id){ return document.getElementById(id); }
+
+var selectedBoardId = null;
+var playerCount = 12;
+var setupAssignments = {};
+var currentPhaseTarget = null;
+var selectedGuardTarget = null;
+var lastNightDeathHtml = '';
+var lastNightDeaths = [];
+var selectedPoliceCandidate = null;
+var pendingVoteRes = null;
+var hunterShootAfterNight = false;
+var policeWithdrawIds = []; // 退水玩家列表
+var policeTransferFromNight = false; // 标记是否夜间触发的警徽移交
+var policeTransferAfterExplode = false; // 标记是否狼人自爆后触发的警徽移交
+var knightDuelWolfKingPending = false; // 标记骑士戳死狼王警长后，移交完走狼王开枪
+var undoStack = []; // 撤销栈
+var _lastCpKey = null; // 防止同一阶段重复存档
+var voteRecords = {}; // 投票记录: { targetId: [voterId, voterId, ...] }
+var voteModalTarget = null; // 当前编辑投票记录的目标玩家
+var policeVoteRound = 1; // 警长竞选投票轮次（1=第一轮警下投，2=PK后第二轮全员投）
+var pkPlayers = []; // PK环节的玩家ID列表（第一轮平票的候选人）
+var voteModalSelected = []; // 模态框中已选的投票人
+var gargoyleKillHandled = false; // 石像鬼已在转化阶段完成刀人标记
+var policeExplodeReturnFn = null; // 警上自爆取消后返回的渲染函数
+
+function changeCount(d){
+  playerCount = Math.max(10, Math.min(16, playerCount + d));
+  $('player-count-display').textContent = playerCount;
+}
+
+// 扩展角色列表：>12人按 [平民, 狼人, 平民, 平民] 4人循环
+function extendRoles(roles, targetCount){
+  var baseLen = roles.length;
+  var extraCycle = ['villager', 'werewolf', 'villager', 'villager'];
+  while(roles.length < targetCount){
+    roles.push(extraCycle[(roles.length - baseLen) % 4]);
+  }
+  return roles;
+}
+
+// 获取当前板子的角色列表（含扩展）
+function getBoardRoles(){
+  var board = null;
+  for(var i=0;i<BOARDS.length;i++){ if(BOARDS[i].id===selectedBoardId){ board=BOARDS[i]; break; } }
+  if(!board) return [];
+  var roles = board.roles.slice(0, playerCount);
+  if(selectedBoardId !== 'fsdy'){
+    extendRoles(roles, playerCount);
+  }
+  return roles;
+}
+
+// 所有可选角色列表（手动分配用）
+var ALL_SELECTABLE_ROLES = [
+  'villager','werewolf','seer','witch','hunter','guard','idiot',
+  'knight','wolf_king','dreamweaver','necromancer','mechanist',
+  'miracle_merchant','blood_mix','magic_mirror','white_cat',
+  'pufferfish','bear','lonely_girl','gargoyle','hidden_wolf'
+];
+
+function showScreen(id){
+  var screens = document.querySelectorAll('.screen');
+  for(var i=0;i<screens.length;i++) screens[i].classList.remove('active');
+  $(id).classList.add('active');
+}
+
+function toast(msg){
+  var t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(function(){ t.classList.add('show'); },10);
+  setTimeout(function(){ t.classList.remove('show'); setTimeout(function(){ if(t.parentNode) document.body.removeChild(t); },300); },2000);
+}
+
+function closeModal(){ $('modal-overlay').classList.remove('active'); }
+
+// ============================================================
+// 全屏身份展示（通灵师 / 机械通灵师 / 魔镜少女用）
+// ============================================================
+var _identityFsTarget = null; // 当前全屏展示绑定的格子player id（用于toggle）
+var wolfKillTargets = []; // 双爪狼双刀目标列表
+
+var _identityFsCallback = null; // 全屏展示关闭后的回调
+
+function showIdentityFullscreen(roleName, roleIcon, thumbHtml, callback) {
+  $('id-fs-icon').textContent = roleIcon || '';
+  $('id-fs-name').textContent = roleName || '';
+  $('id-fs-thumb').innerHTML = thumbHtml || '';
+  $('identity-fullscreen').classList.add('active');
+  _identityFsCallback = callback || null;
+}
+
+function toggleIdentityFullscreen() {
+  $('identity-fullscreen').classList.remove('active');
+  _identityFsTarget = null;
+  var cb = _identityFsCallback;
+  _identityFsCallback = null;
+  if(cb) setTimeout(cb, 100);
+}
+
+function setInfo(html){ $('game-info').style.display='block'; $('game-info').innerHTML = html; }
+function setResult(html){ $('game-result').style.display='block'; $('game-result').innerHTML = html; }
+function clearResult(){ $('game-result').style.display='none'; $('game-result').innerHTML=''; }
+
+function setAction(label, fn){
+  var el = $('game-action'); el.style.display='block'; el.innerHTML = '';
+  var btn = document.createElement('button');
+  btn.className = 'btn btn-primary';
+  btn.textContent = label;
+  btn.onclick = function(){
+    try { var fnName = (typeof fn==='string')?fn.replace(/\(\)$/,''):fn; if(window[fnName]) window[fnName](); else toast('函数未找到：'+fnName); }
+    catch(e){ console.error('Action error:', fn, e); toast('操作出错：'+e.message); }
+  };
+  el.appendChild(btn);
+}
+
+function setDual(label1, fn1, label2, fn2){
+  var el = $('game-action'); el.style.display='block'; el.innerHTML = '<div class="btn-group"></div>';
+  var grp = el.querySelector('.btn-group');
+  mkBtn(grp, label1, fn1, 'btn btn-secondary');
+  mkBtn(grp, label2, fn2, 'btn btn-success');
+}
+
+function setTriple(label1, fn1, label2, fn2, label3, fn3){
+  var el = $('game-action'); el.style.display='block'; el.innerHTML = '<div class="btn-group"></div>';
+  var grp = el.querySelector('.btn-group');
+  mkBtn(grp, label1, fn1, 'btn btn-secondary');
+  mkBtn(grp, label2, fn2, 'btn btn-danger');
+  mkBtn(grp, label3, fn3, 'btn btn-warn');
+}
+
+function mkBtn(parent, label, fn, cls){
+  var btn = document.createElement('button');
+  btn.className = cls || 'btn btn-secondary';
+  btn.textContent = label;
+  btn.onclick = function(){
+    try { var fnName = (typeof fn==='string')?fn.replace(/\(\)$/,''):fn; if(window[fnName]) window[fnName](); else toast('函数未找到：'+fnName); }
+    catch(e){ console.error('Action error:', fn, e); toast('操作出错：'+e.message); }
+  };
+  parent.appendChild(btn);
+}
+
+function renderMultiBtn(btns){
+  var el = $('game-action'); el.style.display='block'; el.innerHTML = '<div class="btn-group"></div>';
+  var grp = el.querySelector('.btn-group');
+  for(var i=0;i<btns.length;i++){
+    (function(b){
+      mkBtn(grp, b.label, b.action, b.cls || 'btn btn-secondary');
+    })(btns[i]);
+  }
+}
+
+// ============================================================
+// 撤销系统
+// ============================================================
+var NIGHT_PHASE_RENDER = {
+  'gargoyle':'renderGargoyle','hidden_wolf':'renderHiddenWolf',
+  'wolf':'renderWolf','seer':'renderSeer','magic_mirror':'renderMagicMirror',
+  'witch':'renderWitch','guard':'renderGuard','mechanist_guard':'renderMechanistGuard',
+  'dreamweaver':'renderDreamweaver',
+  'mechanist':'renderMechanist','mechanist_witch':'renderMechanistWitch',
+  'necromancer':'renderNecromancer','mechanist_necromancer':'renderMechanistNecromancer',
+  'miracle_merchant':'renderMiracleMerchant','blood_mix':'renderBloodMix',
+  'idiot_confirm':'renderIdiotConfirm','hunter_confirm':'renderHunterConfirm',
+  'lonely_girl':'renderLonelyGirl','converted_kill':'renderConvertedKill'
+};
+
+function saveCheckpoint(renderFnName){
+  var key = renderFnName + '_' + game.day;
+  if(key === _lastCpKey) return;
+  undoStack.push({
+    gameJson: JSON.stringify(game),
+    renderFn: renderFnName,
+    uiVars: {
+      currentPhaseTarget: currentPhaseTarget,
+      selectedPoliceCandidate: selectedPoliceCandidate,
+      policeWithdrawIds: policeWithdrawIds.slice(),
+      pendingVoteRes: pendingVoteRes,
+      hunterShootAfterNight: hunterShootAfterNight,
+      policeTransferFromNight: policeTransferFromNight,
+      policeTransferAfterExplode: policeTransferAfterExplode,
+      lastNightDeathHtml: lastNightDeathHtml,
+      lastNightDeaths: JSON.parse(JSON.stringify(lastNightDeaths)),
+      voteRecords: JSON.parse(JSON.stringify(voteRecords))
+    }
+  });
+  if(undoStack.length > 30) undoStack.shift();
+  _lastCpKey = key;
+}
+
+function undoStep(){
+  if(undoStack.length === 0){ toast('没有可撤销的操作'); return; }
+  var cp = undoStack.pop();
+  var saved = JSON.parse(cp.gameJson);
+  for(var key in saved) game[key] = saved[key];
+  var ui = cp.uiVars;
+  currentPhaseTarget = ui.currentPhaseTarget;
+  selectedPoliceCandidate = ui.selectedPoliceCandidate;
+  policeWithdrawIds = ui.policeWithdrawIds;
+  pendingVoteRes = ui.pendingVoteRes;
+  hunterShootAfterNight = ui.hunterShootAfterNight;
+  policeTransferFromNight = ui.policeTransferFromNight;
+  policeTransferAfterExplode = ui.policeTransferAfterExplode;
+  lastNightDeathHtml = ui.lastNightDeathHtml;
+  lastNightDeaths = ui.lastNightDeaths;
+  voteRecords = JSON.parse(JSON.stringify(ui.voteRecords));
+  _lastCpKey = null;
+  updateTitle();
+  clearResult();
+  if(cp.renderFn && window[cp.renderFn]) window[cp.renderFn]();
+  toast('已返回上一步');
+}
+
+function updateTitle(){
+  if(NIGHT_PHASE_RENDER[game.phase]){
+    $('game-title').textContent = '第 '+game.day+' 夜';
+  } else if(game.phase !== 'setup' && game.phase !== 'game_over'){
+    $('game-title').textContent = '第 '+game.day+' 天 · 白天';
+  }
+}
+
+// ============================================================
+// 板子选择页
+// ============================================================
+(function renderBoardList(){
+  var grid = $('board-grid');
+  if(!grid) return;
+  for(var i=0;i<BOARDS.length;i++){
+    (function(b){
+      var card = document.createElement('div');
+      card.className = 'board-card';
+      card.innerHTML = '<h3>'+b.name+'</h3><p>'+b.desc+'</p>';
+      card.onclick = function(){
+        selectedBoardId = b.id;
+        var all = document.querySelectorAll('.board-card');
+        for(var j=0;j<all.length;j++) all[j].classList.remove('selected');
+        card.classList.add('selected');
+      };
+      grid.appendChild(card);
+    })(BOARDS[i]);
+  }
+})();
+
+function confirmBoard(){
+  if(!selectedBoardId){ toast('请先选择板子'); return; }
+  var board = null;
+  for(var i=0;i<BOARDS.length;i++){ if(BOARDS[i].id===selectedBoardId){ board=BOARDS[i]; break; } }
+  if(!board) return;
+  // 风声谍影板子自动调整为12人
+  if(selectedBoardId === 'fsdy' && playerCount !== 12){
+    playerCount = 12;
+    $('player-count-display').textContent = playerCount;
+  }
+  setupAssignments = {};
+  for(var k=0;k<playerCount;k++) setupAssignments[k] = null;
+  renderSetupGrid();
+  showScreen('screen-setup');
+}
+
+// ============================================================
+// 角色分配页
+// ============================================================
+function renderSetupGrid(){
+  var grid = $('setup-grid');
+  if(!grid) return;
+  grid.innerHTML = '';
+  for(var n=0;n<playerCount;n++){
+    (function(idx){
+      var card = document.createElement('div');
+      card.className = 'player-card';
+      var roleId = setupAssignments[idx];
+      var roleName = roleId ? (ROLES[roleId]?ROLES[roleId].name:'?') : '未分配';
+      var roleIcon = roleId ? (ROLES[roleId]?ROLES[roleId].icon:'❓') : '❓';
+      card.innerHTML = '<div class="num">#'+(idx+1)+'</div><div class="pname">'+roleIcon+' '+roleName+'</div>';
+      card.onclick = function(){ showRoleModal(idx); };
+      grid.appendChild(card);
+    })(n);
+  }
+}
+
+function showRoleModal(playerIdx){
+  // 手动分配：从所有可选角色中选择
+  var selectableRoles = ALL_SELECTABLE_ROLES;
+  var content = $('modal-content');
+  if(!content) return;
+  content.innerHTML = '';
+  for(var j=0;j<selectableRoles.length;j++){
+    (function(rid){
+      var item = document.createElement('div');
+      item.className = 'role-item';
+      var r = ROLES[rid];
+      item.innerHTML = (r?r.icon:'❓')+' '+(r?r.name:rid);
+      item.onclick = function(){
+        setupAssignments[playerIdx] = rid;
+        closeModal();
+        renderSetupGrid();
+      };
+      content.appendChild(item);
+    })(selectableRoles[j]);
+  }
+  $('modal-overlay').classList.add('active');
+}
+
+function randomAssign(){
+  var roles = getBoardRoles();
+  // 随机洗牌
+  for(var i=roles.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var t=roles[i];roles[i]=roles[j];roles[j]=t;
+  }
+  for(var n=0;n<playerCount;n++) setupAssignments[n] = roles[n];
+  renderSetupGrid();
+  toast('已随机分配角色');
+}
+
+function confirmSetup(){
+  for(var i=0;i<playerCount;i++){
+    if(!setupAssignments[i]){ toast((i+1)+'号玩家未分配角色'); return; }
+  }
+  game = new WerewolfGame();
+  game.init(selectedBoardId, playerCount);
+  for(var k=0;k<playerCount;k++){
+    game.players[k].name = (k+1)+'号玩家';
+    game.players[k].role = setupAssignments[k];
+  }
+  showScreen('screen-game');
+  startFirstNight();
+}
+
+// ============================================================
+// 夜间流程
+// ============================================================
+function startFirstNight(){
+  $('game-title').textContent = '第 1 夜';
+  clearResult();
+  setInfo('🌙 <strong>天黑请闭眼</strong>');
+  setAction('开始第1夜','beginNight()');
+}
+
+function beginNight(){
+  lastNightDeathHtml = '';
+  currentPhaseTarget = null;
+  gargoyleKillHandled = false;
+  var res = game.startNight();
+  $('game-title').textContent = '第 '+game.day+' 夜';
+  var first = game.getFirstActiveNightPhase();
+  if(first){
+    game.phase = first;
+    renderNightPhase(first);
+  } else {
+    resolveAndGoDay();
+  }
+}
+
+function advanceNight(){
+  // 自动存档（为跳过场景服务，确认场景由各confirm函数自行存档）
+  var rf = NIGHT_PHASE_RENDER[game.phase];
+  if(rf) saveCheckpoint(rf);
+  _lastCpKey = null;
+  currentPhaseTarget = null;
+  var next = game.getNextNightPhase();
+  if(next){
+    game.phase = next;
+    renderNightPhase(next);
+  } else {
+    resolveAndGoDay();
+  }
+}
+
+function renderNightPhase(phase){
+  clearResult();
+  currentPhaseTarget = null;
+  // 对于特殊phase用phaseIsActive判断，普通phase检查存活角色
+  var normalRole = PHASE_ROLE_MAP[phase];
+  var specialPhases = ['mechanist_guard','mechanist_witch','mechanist_necromancer','wolf','converted_kill'];
+  if(normalRole && specialPhases.indexOf(phase)<0 && game.getAliveRole(normalRole).length===0){ advanceNight(); return; }
+  // 特殊phase：用engine的phaseIsActive
+  if(specialPhases.indexOf(phase)>=0 && !game.phaseIsActive(phase)){ advanceNight(); return; }
+  switch(phase){
+    case 'gargoyle': renderGargoyle(); break;
+    case 'hidden_wolf': renderHiddenWolf(); break;
+    case 'wolf': renderWolf(); break;
+    case 'seer': renderSeer(); break;
+    case 'magic_mirror': renderMagicMirror(); break;
+    case 'witch': renderWitch(); break;
+    case 'guard': renderGuard(); break;
+    case 'mechanist_guard': renderMechanistGuard(); break;
+    case 'dreamweaver': renderDreamweaver(); break;
+    case 'mechanist': renderMechanist(); break;
+    case 'mechanist_witch': renderMechanistWitch(); break;
+    case 'necromancer': renderNecromancer(); break;
+    case 'mechanist_necromancer': renderMechanistNecromancer(); break;
+    case 'miracle_merchant': renderMiracleMerchant(); break;
+    case 'blood_mix': renderBloodMix(); break;
+    case 'idiot_confirm': renderIdiotConfirm(); break;
+    case 'hunter_confirm': renderHunterConfirm(); break;
+    case 'lonely_girl': renderLonelyGirl(); break;
+    case 'converted_kill': renderConvertedKill(); break;
+    default: advanceNight();
+  }
+}
+
+// --- 石像鬼 ---
+function renderGargoyle(){
+  var g = game.getCurrentGargoyle();
+  if(!g){ advanceNight(); return; }
+  currentPhaseTarget = null;
+  setInfo('🗿 <strong>觉醒石像鬼阶段（仅首夜）</strong><br>请睁眼，选择左右邻位一名玩家转化为「转化者」<br><span style="color:var(--muted);font-size:.85em">转化者归狼阵营但不与狼队见面；非最后一狼时无刀权<br>可自爆、可自刀</span>');
+  renderGrid('gargoyle');
+  setDual('跳过（不转化）','advanceNight()','确认转化','confirmGargoyle()');
+}
+function confirmGargoyle(){
+  saveCheckpoint('renderGargoyle');
+  if(currentPhaseTarget===null){ toast('请先选择目标'); return; }
+  if(!game.setGargoyleConvert(currentPhaseTarget)){ toast('该玩家不是石像鬼的相邻玩家'); return; }
+  toast('转化成功：'+game.getPlayerById(currentPhaseTarget).name);
+  if(game.hasMoreGargoyles()) renderGargoyle();
+  else if(game.getCurrentKillHolder() === 'gargoyle'){
+    // 石像鬼转化后直接刀人，不闭眼省得睁两次
+    gargoyleKillHandled = true;
+    setInfo('🗿 <strong>觉醒石像鬼请继续睁眼，请选择今晚你们要击杀的目标</strong><br><span style="color:var(--muted);font-size:.85em">转化完成，现在选择击杀目标</span>');
+    currentPhaseTarget = null;
+    wolfKillTargets = [];
+    renderGrid('wolf');
+    setDual('空刀（不杀）','gargoyleWolfNoKill()','确认击杀','gargoyleWolfKill()');
+  }
+  else advanceNight();
+}
+function gargoyleWolfNoKill(){
+  saveCheckpoint('renderGargoyle');
+  game.wolfNoKill();
+  toast('石像鬼空刀');
+  advanceNight();
+}
+function gargoyleWolfKill(){
+  saveCheckpoint('renderGargoyle');
+  if(currentPhaseTarget===null){ toast('请先选择击杀目标'); return; }
+  game.setWolfKill(currentPhaseTarget);
+  toast('石像鬼击杀：'+game.getPlayerById(currentPhaseTarget).name);
+  advanceNight();
+}
+
+// --- 隐狼 ---
+// 隐狼可发动主动技能的角色列表
+var HW_ACTIVE_SKILL_ROLES = ['seer','magic_mirror','necromancer','guard','dreamweaver'];
+
+function renderHiddenWolf(){
+  currentPhaseTarget = null;
+
+  // 首夜：学习阶段
+  if(game.day === 1){
+    setInfo('🌙 <strong>觉醒隐狼阶段（仅首夜）</strong><br>请睁眼，选择一名玩家学习其身份，直接复刻对方技能<br><span style="color:var(--muted);font-size:.85em">被预言家查验显示为模仿后的阵营<br>不能自爆、不入狼队，所有狼人出局后获得刀权<br>模仿石像鬼后无法使用转化技能；模仿孤独少女后无法选择榜样</span>');
+    renderGrid('hidden_wolf');
+    setDual('跳过','advanceNight()','确认学习','confirmHiddenWolfLearn()');
+    return;
+  }
+
+  // 非首夜：显示带刀状态
+  var holder = game.getCurrentKillHolder();
+  var hasKillRight = (holder === 'hidden_wolf');
+  var gargoyleAlive = game.getAliveRole('gargoyle').length > 0;
+  var thumb = hasKillRight ? '👍' : '👎';
+  var statusDesc = hasKillRight ? '有刀权（正的大拇指）' : '无刀权（倒的大拇指）';
+  var gargoyleHint = gargoyleAlive ? '石像鬼还有存活' : '石像鬼已全部出局';
+
+  // 检查隐狼是否有可发动的主动技能
+  var hasActiveSkill = game.hiddenWolfRole && HW_ACTIVE_SKILL_ROLES.indexOf(game.hiddenWolfRole) >= 0;
+  var hasAnyAction = hasKillRight || hasActiveSkill;
+
+  var extraInfo = '';
+  if(hasActiveSkill){
+    extraInfo = '<br><br>🎯 你学了<strong>'+game.getRoleName(game.hiddenWolfRole)+'</strong>，今晚可以发动技能';
+  }
+
+  setInfo('🌙 <strong>觉醒隐狼请睁眼</strong><br><br>今晚你的带刀状态是：<span style="font-size:1.5em">'+thumb+'</span> '+statusDesc+
+    '<br><span style="color:var(--muted);font-size:.85em">（'+gargoyleHint+'）</span>'+extraInfo);
+  currentPhaseTarget = null;
+  renderGrid('hidden_wolf');
+
+  if(hasAnyAction){
+    if(hasActiveSkill && hasKillRight){
+      setAction('确认，进入技能选择','renderHiddenWolfSkill()');
+    } else if(hasActiveSkill){
+      setAction('确认，进入技能选择','renderHiddenWolfSkill()');
+    } else {
+      setAction('确认，进入击杀选择','renderHiddenWolfKill()');
+    }
+  } else {
+    setAction('隐狼请闭眼','advanceNight()');
+  }
+}
+
+function renderHiddenWolfSkill(){
+  // 技能发动对象
+  var learnedRole = game.hiddenWolfRole;
+  var skillDesc = '';
+  if(learnedRole === 'seer') skillDesc = '请选择要查验的玩家';
+  else if(learnedRole === 'magic_mirror') skillDesc = '请选择要查验的玩家';
+  else if(learnedRole === 'necromancer') skillDesc = '请选择要查验的玩家';
+  else if(learnedRole === 'guard') skillDesc = '请选择要守护的玩家';
+  else if(learnedRole === 'dreamweaver') skillDesc = '请选择要梦游的玩家';
+  else skillDesc = '请选择技能目标';
+  setInfo('🌙 <strong>觉醒隐狼请选择你要发动技能的对象</strong><br><span style="color:var(--muted);font-size:.85em">你学了'+game.getRoleName(learnedRole)+'，'+skillDesc+'</span>');
+  renderGrid('hidden_wolf_skill');
+  setDual('不发动技能','confirmHiddenWolfSkillSkip()','确认技能对象','confirmHiddenWolfSkill()');
+}
+
+function confirmHiddenWolfLearn(){
+  saveCheckpoint('renderHiddenWolf');
+  if(currentPhaseTarget===null){ toast('请先选择目标'); return; }
+  if(!game.setHiddenWolfLearn(currentPhaseTarget)){ toast('选择失败'); return; }
+  toast('隐狼学习了：'+game.getPlayerById(currentPhaseTarget).name);
+  advanceNight();
+}
+
+function confirmHiddenWolfSkillSkip(){
+  game.hiddenWolfSkillTarget = null;
+  // 进入第3句：击杀对象
+  renderHiddenWolfKill();
+}
+function confirmHiddenWolfSkill(){
+  saveCheckpoint('renderHiddenWolf');
+  game.setHiddenWolfSkillTarget(currentPhaseTarget);
+  var learnedRole = game.hiddenWolfRole;
+  var target = game.getPlayerById(currentPhaseTarget);
+  var resultHtml = '';
+
+  if(learnedRole === 'seer'){
+    var r = game.setSeerCheck(currentPhaseTarget);
+    resultHtml = '<div class="info-box">🔮 隐狼（学了预言家）查验 '+target.name+'：<strong>'+r.result+'</strong></div>';
+    game.nightActions.seerCheck = null; // 不影响真正预言家
+  } else if(learnedRole === 'magic_mirror'){
+    var r = game.setMagicMirrorCheck(currentPhaseTarget);
+    resultHtml = '<div class="info-box">🪞 隐狼（学了魔镜少女）查验 '+target.name+'：<br>显示身份：<strong>'+r.displayRole+' '+r.displayIcon+'</strong><br>实际身份：'+r.actualRole+' '+r.actualIcon+'<br>是否被转化：'+(r.isRecruited?'是':'否')+'</div>';
+    game.nightActions.magicMirrorCheck = null;
+  } else if(learnedRole === 'necromancer'){
+    var r = game.setNecromancerCheck(currentPhaseTarget);
+    if(r.success){
+      resultHtml = '<div class="info-box">👻 隐狼（学了通灵师）查验 '+target.name+'：<strong>'+r.roleName+' '+r.roleIcon+'</strong></div>';
+    }
+    game.nightActions.necromancerCheck = null;
+  } else if(learnedRole === 'guard'){
+    game.setGuardProtect(currentPhaseTarget);
+    resultHtml = '<div class="info-box">🛡️ 隐狼（学了守卫）守护 '+target.name+'</div>';
+    // 隐狼的守护存到独立key，避免覆盖真正守卫
+    game.nightActions.hiddenWolfGuardProtect = currentPhaseTarget;
+    game.nightActions.guardProtect = null;
+  } else if(learnedRole === 'dreamweaver'){
+    game.setDreamweaver(currentPhaseTarget);
+    resultHtml = '<div class="info-box">😴 隐狼（学了摄梦人）梦游 '+target.name+'</div>';
+    // 摄梦人由currentDreamweaverTarget控制，如果真正摄梦人后面也行动，会覆盖此设置
+  } else if(learnedRole === 'witch'){
+    resultHtml = '<div class="info-box">🧪 隐狼（学了女巫）暂不支持主动使用女巫技能</div>';
+  } else if(learnedRole === 'bear' || learnedRole === 'white_cat' || learnedRole === 'pufferfish' || learnedRole === 'hunter'){
+    resultHtml = '<div class="info-box">'+game.getRoleIcon(learnedRole)+' 隐狼（学了'+game.getRoleName(learnedRole)+'）该技能为被动技能，无需主动发动</div>';
+  }
+
+  if(resultHtml){
+    setResult(getCurrentResultHtml() + resultHtml);
+  }
+
+  toast('隐狼技能对象：'+target.name);
+  // 进入第3句：击杀对象
+  renderHiddenWolfKill();
+}
+function renderHiddenWolfKill(){
+  currentPhaseTarget = null;
+  var holder = game.getCurrentKillHolder();
+  var hasKillRight = (holder === 'hidden_wolf');
+  if(!hasKillRight){
+    // 无刀权：跳过击杀环节
+    advanceNight();
+    return;
+  }
+  setInfo('🌙 <strong>觉醒隐狼请确认今晚你要击杀的对象</strong>');
+  renderGrid('hidden_wolf_kill');
+  setDual('空刀','hiddenWolfNoKill()','确认击杀','confirmHiddenWolfKill()');
+}
+function hiddenWolfNoKill(){
+  game.hiddenWolfKillTarget = null;
+  advanceNight();
+}
+function confirmHiddenWolfKill(){
+  saveCheckpoint('renderHiddenWolf');
+  if(currentPhaseTarget===null){ toast('请先选择击杀目标'); return; }
+  game.setHiddenWolfKillTarget(currentPhaseTarget);
+  toast('隐狼击杀目标：'+game.getPlayerById(currentPhaseTarget).name);
+  advanceNight();
+}
+
+// --- 狼人 ---
+function renderWolf(){
+  // 石像鬼已在转化阶段完成刀人，跳过
+  if(gargoyleKillHandled && game.getCurrentKillHolder() === 'gargoyle'){
+    gargoyleKillHandled = false;
+    advanceNight(); return;
+  }
+  var holder = game.getCurrentKillHolder();
+  var wolves = game.getAliveRole('werewolf').concat(game.getAliveRole('wolf_king')).concat(game.getAliveRole('gargoyle'));
+  var hiddenWolfAlive = game.getAliveRole('hidden_wolf').length > 0;
+  var isDualBlade = game.isMechanistWolfUnlocked() && game.mechanistRole === 'mechanist_wolf';
+  var onlyMechanist = wolves.length === 0 && !hiddenWolfAlive && game.mechanistRole && game.isMechanistWolfUnlocked();
+
+  // 风声谍影板子：石像鬼存活时
+  if(game.boardId === 'fsdy' && holder === 'gargoyle'){
+    setInfo('🗿 <strong>觉醒石像鬼请睁眼，请选择今晚你们要击杀的目标</strong><br><span style="color:var(--muted);font-size:.85em">石像鬼有刀权，请闭眼选择击杀目标</span>');
+    currentPhaseTarget = null;
+    wolfKillTargets = [];
+    renderGrid('wolf');
+    setDual('空刀（不杀）','wolfNoKill()','确认击杀','confirmWolfKill()');
+    return;
+  }
+
+  // 风声谍影板子：石像鬼全死了，伪装环节（强制空刀）
+  // 无论刀权在隐狼、转化者还是没人手里，都要念石像鬼睁眼刀人的台词防止信息泄露
+  if(game.boardId === 'fsdy' && holder !== 'gargoyle'){
+    setInfo('🗿 <strong>觉醒石像鬼请睁眼，请选择今晚你们要击杀的目标</strong><br><span style="color:var(--muted);font-size:.85em">（伪装环节：石像鬼已全灭，此环节仅做伪装，击杀无效）</span>');
+    currentPhaseTarget = null;
+    wolfKillTargets = [];
+    renderGrid('wolf');
+    setAction('石像鬼空刀（伪装）','fsdyFakeWolfKill()');
+    return;
+  }
+
+  if(isDualBlade && onlyMechanist){
+    setInfo('⚙️🐺 <strong>双爪狼请睁眼</strong><br>其他狼人已全部出局，你拥有双刀<br>⚠️ 第二刀为破盾刀，无视守卫守护和女巫解药<br>请选择今晚你要击杀的目标');
+  } else if(isDualBlade){
+    setInfo('🐺 <strong>狼人请睁眼</strong><br>⚙️ 机械狼已解锁<strong>双爪狼</strong>模式<br>⚠️ 第二刀为破盾刀，无视守卫守护和女巫解药<br>请选择今晚你们要击杀的目标');
+  } else if(onlyMechanist){
+    setInfo('⚙️ <strong>机械狼带刀请睁眼</strong><br>其他狼人已全部出局，你获得一刀击杀能力<br>请选择今晚你要击杀的目标');
+  } else if(holder === 'werewolf'){
+    setInfo('🐺 <strong>狼人请睁眼</strong><br>请选择今晚你们要击杀的目标（可自刀）');
+  } else {
+    setInfo('🐺 <strong>狼人请睁眼</strong><br>请选择今晚你们要击杀的目标（可自刀）');
+  }
+  currentPhaseTarget = null;
+  wolfKillTargets = [];
+  renderGrid('wolf');
+  if(isDualBlade){
+    setTriple('空刀（不杀）','wolfNoKill()','第一刀确认','confirmWolfFirstKill()','双刀完成，进入下一阶段','advanceNight()');
+  } else {
+    setDual('空刀（不杀）','wolfNoKill()','确认击杀','confirmWolfKill()');
+  }
+}
+function wolfNoKill(){ saveCheckpoint('renderWolf'); game.wolfNoKill(); toast('狼人空刀'); advanceNight(); }
+function fsdyFakeWolfKill(){ saveCheckpoint('renderWolf'); game.wolfNoKill(); toast('石像鬼伪装空刀'); advanceNight(); }
+function confirmWolfKill(){
+  saveCheckpoint('renderWolf');
+  if(currentPhaseTarget===null){ toast('请先选择击杀目标'); return; }
+  game.setWolfKill(currentPhaseTarget);
+  toast('狼人击杀：'+game.getPlayerById(currentPhaseTarget).name);
+  advanceNight();
+}
+function confirmWolfFirstKill(){
+  saveCheckpoint('renderWolf');
+  if(currentPhaseTarget===null){ toast('请先选择第一刀目标'); return; }
+  wolfKillTargets.push(currentPhaseTarget);
+  game.setWolfKill(currentPhaseTarget);
+  toast('第一刀：'+game.getPlayerById(currentPhaseTarget).name);
+  // 切换为第二刀模式
+  currentPhaseTarget = null;
+  setInfo('🐺 <strong>双爪狼破盾刀</strong><br>⚠️ 此刀无视守卫守护和女巫解药<br>请选择破盾刀目标（可与第一刀相同或不同）');
+  renderGrid('wolf');
+  setDual('破盾刀也空（仅杀第一刀目标）','wolfSecondNoKill()','确认破盾刀','confirmWolfSecondKill()');
+}
+function wolfSecondNoKill(){
+  toast('第二刀空刀，仅第一刀生效');
+  advanceNight();
+}
+function confirmWolfSecondKill(){
+  if(currentPhaseTarget===null){ toast('请先选择第二刀目标'); return; }
+  wolfKillTargets.push(currentPhaseTarget);
+  game.setWolfKill(currentPhaseTarget, wolfKillTargets[0]); // 设置双刀目标
+  toast('第二刀：'+game.getPlayerById(currentPhaseTarget).name);
+  advanceNight();
+}
+
+// --- 预言家 ---
+function renderSeer(){
+  currentPhaseTarget = null;
+  setInfo('🔮 <strong>预言家请睁眼</strong><br>请选择今晚你要查验的对象');
+  renderGrid('seer');
+  setDual('跳过','advanceNight()','确认查验','confirmSeer()');
+}
+function confirmSeer(){
+  saveCheckpoint('renderSeer');
+  if(currentPhaseTarget===null){ toast('请先选择要查验的玩家'); return; }
+  var r = game.setSeerCheck(currentPhaseTarget);
+  var p = game.getPlayerById(currentPhaseTarget);
+  var isWolf = r.result === '狼人阵营';
+  var gesture = isWolf ? '👎' : '👍';
+  var msg = p.name + ' 的身份是' + (isWolf ? '狼人阵营' : '好人阵营');
+  setResult('<div class="info-box '+(isWolf?'red':'green')+'">'+gesture+' '+msg+'</div>');
+  toast(msg);
+  setAction('下一步','advanceNight()');
+}
+
+// --- 魔镜少女 ---
+function renderMagicMirror(){
+  saveCheckpoint('renderMagicMirror');
+  currentPhaseTarget = null;
+  setInfo('🪞 <strong>魔镜少女请睁眼</strong><br>选择你要查验的玩家，点击后会全屏显示其身份<br><span style="color:var(--muted);font-size:.85em">👍=未被转化 &nbsp; 👎=被石像鬼转化</span>');
+  renderGrid('magic_mirror');
+  setAction('查验完毕，继续','advanceNight()');
+}
+function confirmMagicMirror(){
+  // 兼容原有逻辑（现在点格子直接全屏展示了）
+  advanceNight();
+}
+
+// --- 女巫 ---
+function renderWitch(){
+  var wk = game.nightActions.wolfKill;
+  var witch = game.getAliveRole('witch')[0];
+  var isWitchKilled = (witch && wk !== null && wk !== undefined && wk === witch.id);
+  var html = '🧪 <strong>女巫请睁眼</strong><br>';
+  if(wk!==null && wk!==undefined){
+    if(game.witchAntidoteUsed){
+      html += '今晚死亡的玩家是 <strong>【女巫不可见】</strong><br>';
+    } else {
+      html += '今晚死亡的玩家是 <strong>'+game.getPlayerById(wk).name+'</strong><br>';
+    }
+    html += '是否使用解药或毒药，解药请比大拇指👍，毒药请给号码';
+  } else {
+    html += '今晚无人被杀';
+  }
+  html += '<br><br>';
+  if(game.witchAntidoteUsed) html += '解药：已使用 | ';
+  else html += '解药：可用 | ';
+  if(game.witchPoisonUsed) html += '毒药：已使用';
+  else html += '毒药：可用';
+  setInfo(html);
+
+  var btns = [];
+  // 女巫全程不可自救
+  if(wk!==null && wk!==undefined && !game.witchAntidoteUsed && !isWitchKilled){
+    btns.push({label:'👍 使用解药', action:'doWitchAntidote()'});
+  }
+  if(!game.witchPoisonUsed){
+    btns.push({label:'☠️ 使用毒药', action:'doWitchPoisonStart()'});
+  }
+  btns.push({label:'跳过', action:'advanceNight()'});
+  renderMultiBtn(btns);
+}
+function doWitchAntidote(){
+  saveCheckpoint('renderWitch');
+  var wk = game.nightActions.wolfKill;
+  var witch = game.getAliveRole('witch')[0];
+  var isWitchKilled = (witch && wk !== null && wk !== undefined && wk === witch.id);
+  if(isWitchKilled){ toast('女巫全程不可自救'); return; }
+  if(!game.setWitchAntidote()){ toast('解药已使用'); return; }
+  toast('女巫使用解药');
+  advanceNight();
+}
+function doWitchPoisonStart(){
+  if(game.witchPoisonUsed){ toast('毒药已使用'); return; }
+  setInfo('🧪 <strong>女巫使用毒药</strong><br>请给对方号码（点击一名玩家施毒）');
+  currentPhaseTarget = null;
+  renderGrid('witch_poison');
+  setDual('取消','renderWitch()','确认施毒','confirmWitchPoison()');
+}
+function confirmWitchPoison(){
+  saveCheckpoint('renderWitch');
+  if(currentPhaseTarget===null){ toast('请先选择毒药目标'); return; }
+  if(!game.setWitchPoison(currentPhaseTarget)){ toast('毒药已使用'); return; }
+  toast('女巫毒杀：'+game.getPlayerById(currentPhaseTarget).name);
+  advanceNight();
+}
+
+// --- 守卫 ---
+function renderGuard(){
+  selectedGuardTarget = null;
+  currentPhaseTarget = null;
+  var html = '🛡️ <strong>守卫请睁眼</strong><br>请选择今晚守护的对象（不可连续守同一人）';
+  if(game.lastGuardTarget!==null){
+    var lastName = game.getPlayerById(game.lastGuardTarget);
+    html += '<br>昨晚守护了：'+(lastName?lastName.name:'?');
+  }
+  setInfo(html);
+  renderGrid('guard');
+  setDual('空守','doGuardEmpty()','确认守护','doGuardProtect()');
+}
+function doGuardEmpty(){ saveCheckpoint('renderGuard'); game.setGuardEmpty(); toast('守卫空守'); advanceNight(); }
+function doGuardProtect(){
+  saveCheckpoint('renderGuard');
+  if(currentPhaseTarget===null){ toast('请先选择守护目标'); return; }
+  if(game.lastGuardTarget === currentPhaseTarget){ toast('不能连续两晚守护同一人'); return; }
+  game.setGuardProtect(currentPhaseTarget);
+  toast('守卫守护：'+game.getPlayerById(currentPhaseTarget).name);
+  advanceNight();
+}
+
+// --- 摄梦人 ---
+function renderDreamweaver(){
+  currentPhaseTarget = null;
+  setInfo('😴 <strong>摄梦人睁眼，请选择你今晚要梦游的对象</strong><br>⚠️ 禁止空摄和自摄，必须选择一名其他玩家');
+  renderGrid('dreamweaver');
+  setAction('确认相连','confirmDreamweaver()');
+}
+function confirmDreamweaver(){
+  saveCheckpoint('renderDreamweaver');
+  if(currentPhaseTarget===null){ toast('请先选择目标（禁止空摄）'); return; }
+  game.setDreamweaver(currentPhaseTarget);
+  toast('摄梦目标：'+game.getPlayerById(currentPhaseTarget).name);
+  advanceNight();
+}
+
+// --- 机械狼 ---
+// 首夜：机械狼选人学习（变身）
+function renderMechanist(){
+  saveCheckpoint('renderMechanist');
+  currentPhaseTarget = null;
+  setInfo('⚙️ <strong>机械狼请睁眼（仅首夜）</strong><br>请选择你要学习的目标玩家，学习后你将获得该玩家的身份和技能');
+  renderGrid('mechanist');
+  setAction('确认学习','confirmMechanistLearn()');
+}
+function confirmMechanistLearn(){
+  if(currentPhaseTarget===null){ toast('请先选择要学习的玩家'); return; }
+  var r = game.setMechanistLearn(currentPhaseTarget);
+  if(!r.success){ toast(r.reason || '学习失败'); return; }
+  var roleNameMap = {
+    mechanist_wolf:       '双爪狼（学习了狼人/狼王，其他狼死完后双刀）',
+    mechanist_villager:   '机械平民（无特殊能力，被查验是平民）',
+    mechanist_witch:      '机械女巫（有一瓶毒药，被查验是女巫）',
+    mechanist_hunter:     '机械猎人（非被毒可开枪，被查验是猎人）',
+    mechanist_guard:      '机械守卫（每晚守人，女巫毒守护目标则弹死女巫，被查验是守卫）',
+    mechanist_necromancer:'机械通灵师（第二晚起可查验具体身份，被查验是通灵师）',
+  };
+  var roleDesc = roleNameMap[r.mechanistRole] || r.mechanistRole;
+  setResult('<div class="info-box">⚙️ 机械狼学习了 <strong>'+r.targetName+'</strong><br>变身为：<strong>'+roleDesc+'</strong></div>');
+  toast('已学习并变身');
+  setAction('继续','advanceNight()');
+}
+
+// 机械守卫夜间渲染
+function renderMechanistGuard(){
+  saveCheckpoint('renderMechanistGuard');
+  currentPhaseTarget = null;
+  var lastTgt = game.mechanistGuardLastTarget;
+  var info = '⚙️🛡️ <strong>机械守卫请睁眼</strong><br>请选择今晚要守护的玩家（同守同救依旧奶穿，女巫毒被守护目标则弹死女巫）';
+  if(lastTgt!==null && lastTgt!==undefined){
+    var lp = game.getPlayerById(lastTgt);
+    if(lp) info += '<br><span style="color:var(--muted);font-size:.85em">上次守护：'+lp.name+'（不可连守同一人）</span>';
+  }
+  setInfo(info);
+  renderGrid('mechanist_guard');
+  setDual('空守','mechanistGuardEmpty()','确认守护','confirmMechanistGuard()');
+}
+function mechanistGuardEmpty(){ saveCheckpoint('renderMechanistGuard'); game.setMechanistGuardEmpty(); toast('机械守卫空守'); advanceNight(); }
+function confirmMechanistGuard(){
+  if(currentPhaseTarget===null){ toast('请先选择守护目标'); return; }
+  if(currentPhaseTarget===game.mechanistGuardLastTarget){ toast('不能连续守护同一人'); return; }
+  game.setMechanistGuardProtect(currentPhaseTarget);
+  toast('机械守卫守护：'+game.getPlayerById(currentPhaseTarget).name);
+  advanceNight();
+}
+
+// 机械女巫夜间渲染（只有毒药）
+function renderMechanistWitch(){
+  saveCheckpoint('renderMechanistWitch');
+  currentPhaseTarget = null;
+  var info = '⚙️🧪 <strong>机械女巫请睁眼</strong><br>';
+  if(!game.mechanistWitchPoisonUsed){
+    info += '你有一瓶毒药，可以毒死一名玩家';
+  } else {
+    info += '你的毒药已使用';
+  }
+  setInfo(info);
+  if(!game.mechanistWitchPoisonUsed){
+    renderGrid('mechanist_witch_poison');
+    setDual('跳过','advanceNight()','使用毒药','confirmMechanistWitch()');
+  } else {
+    setAction('继续','advanceNight()');
+  }
+}
+function confirmMechanistWitch(){
+  if(currentPhaseTarget===null){ toast('请先选择毒药目标'); return; }
+  if(!game.setMechanistWitchPoison(currentPhaseTarget)){ toast('毒药已使用'); return; }
+  toast('机械女巫毒了：'+game.getPlayerById(currentPhaseTarget).name);
+  advanceNight();
+}
+
+// 机械通灵师夜间渲染（点号码牌全屏展示）
+function renderMechanistNecromancer(){
+  saveCheckpoint('renderMechanistNecromancer');
+  currentPhaseTarget = null;
+  setInfo('⚙️👻 <strong>机械通灵师请睁眼</strong><br>选择你要查验的玩家，点击后会全屏显示其真实身份');
+  renderGrid('mechanist_necromancer');
+  setAction('查验完毕，继续','advanceNight()');
+}
+
+// --- 通灵师 ---
+// 通灵师：点号码牌 → 全屏大字显示身份，再次点击关闭
+function renderNecromancer(){
+  saveCheckpoint('renderNecromancer');
+  currentPhaseTarget = null;
+  setInfo('👻 <strong>通灵师请睁眼</strong><br>选择你要查验的玩家，点击后会全屏显示其真实身份给你看');
+  renderGrid('necromancer');
+  setAction('查验完毕，继续','advanceNight()');
+}
+
+// isSelectable里 necromancer 的处理已是 return true，所以所有存活玩家都可选
+// 我们需要覆写点击行为：点一下显示全屏，再点一下关掉（如果同一人），点别人会切换
+function onNecromancerPlayerClick(playerId){
+  if(_identityFsTarget === playerId){
+    // 再次点同一人 → 关闭
+    toggleIdentityFullscreen();
+    return;
+  }
+  // 检查是否已查验过
+  if(game.necromancerChecked.indexOf(playerId) >= 0){
+    toast('此人已被查验过，不能重复查验');
+    return;
+  }
+  _identityFsTarget = playerId;
+  var r = game.setNecromancerCheck(playerId);
+  if(!r.success){
+    if(r.reason) toast(r.reason);
+    return;
+  }
+  showIdentityFullscreen(r.roleName, r.roleIcon, '');
+}
+
+// 魔镜少女全屏展示（带转化大拇指）
+function onMagicMirrorPlayerClick(playerId){
+  if(_identityFsTarget === playerId){
+    toggleIdentityFullscreen();
+    return;
+  }
+  _identityFsTarget = playerId;
+  var p = game.getPlayerById(playerId);
+  if(!p) return;
+  game.setMagicMirrorCheck(playerId);
+  var displayRole = game.getDisplayRole(p);
+  var rName = ROLES[displayRole] ? ROLES[displayRole].name : displayRole;
+  var rIcon = ROLES[displayRole] ? ROLES[displayRole].icon : '❓';
+  var thumbHtml = p.recruited ? '<span style="color:#ef4444">👎</span>' : '<span style="color:#22c55e">👍</span>';
+  showIdentityFullscreen(rName, rIcon, thumbHtml);
+}
+
+// 机械通灵师全屏展示
+function onMechanistNecromancerPlayerClick(playerId){
+  if(_identityFsTarget === playerId){
+    toggleIdentityFullscreen();
+    return;
+  }
+  // 检查是否已查验过
+  if(game.mechanistNecromancerChecked.indexOf(playerId) >= 0){
+    toast('此人已被查验过，不能重复查验');
+    return;
+  }
+  _identityFsTarget = playerId;
+  var r = game.setMechanistNecromancerCheck(playerId);
+  if(!r.success){
+    if(r.reason) toast(r.reason);
+    return;
+  }
+  showIdentityFullscreen(r.roleName, r.roleIcon, '');
+}
+
+// 机械狼学习全屏展示：点号码牌全屏显示身份，同时选中该玩家
+function onMechanistLearnClick(playerId){
+  // 选中该玩家
+  currentPhaseTarget = playerId;
+  renderGrid('mechanist'); // 刷新高亮
+
+  // 全屏展示目标身份
+  if(_identityFsTarget === playerId){
+    toggleIdentityFullscreen();
+    return;
+  }
+  _identityFsTarget = playerId;
+  var p = game.getPlayerById(playerId);
+  if(!p) return;
+  // 显示目标的真实身份（用getDisplayRole确保机械狼看到正确身份）
+  var displayRole = game.getDisplayRole(p);
+  var rName = ROLES[displayRole] ? ROLES[displayRole].name : displayRole;
+  var rIcon = ROLES[displayRole] ? ROLES[displayRole].icon : '❓';
+  showIdentityFullscreen(rName, rIcon, '');
+}
+
+// 隐狼首夜学习全屏展示：点号码牌全屏显示身份，同时选中该玩家
+function onHiddenWolfLearnClick(playerId){
+  // 选中该玩家
+  currentPhaseTarget = playerId;
+  renderGrid('hidden_wolf'); // 刷新高亮
+
+  // 全屏展示目标身份（再次点击关闭）
+  if(_identityFsTarget === playerId){
+    toggleIdentityFullscreen();
+    return;
+  }
+  _identityFsTarget = playerId;
+  var p = game.getPlayerById(playerId);
+  if(!p) return;
+  // 显示目标的真实身份
+  var displayRole = game.getDisplayRole(p);
+  var rName = ROLES[displayRole] ? ROLES[displayRole].name : displayRole;
+  var rIcon = ROLES[displayRole] ? ROLES[displayRole].icon : '❓';
+  showIdentityFullscreen(rName, rIcon, '');
+}
+
+// --- 奇迹商人 ---
+function renderMiracleMerchant(){
+  currentPhaseTarget = null;
+  setInfo('✨ <strong>奇迹商人请睁眼</strong><br>请选择你要赠予技能的玩家（给狼人则自己死亡）');
+  renderGrid('miracle_merchant');
+  setDual('跳过','advanceNight()','确认赠予','confirmMiracleMerchant()');
+}
+function confirmMiracleMerchant(){
+  saveCheckpoint('renderMiracleMerchant');
+  if(currentPhaseTarget===null){ toast('请先选择目标'); return; }
+  var r = game.setMiracleMerchant(currentPhaseTarget);
+  if(!r.success){ toast('赠予失败'); return; }
+  var skillName = r.skill==='seer'?'查验':r.skill==='witch_antidote'?'解药':'毒药';
+  var msg = '赠予'+r.targetName+'：'+skillName;
+  if(r.merchantDied) msg += '（对方是狼，商人死亡！）';
+  toast(msg);
+  advanceNight();
+}
+
+// --- 混血儿 ---
+function renderBloodMix(){
+  currentPhaseTarget = null;
+  setInfo('🧬 <strong>混血儿请睁眼（仅首夜）</strong><br>请选择本局游戏你的榜样');
+  renderGrid('blood_mix');
+  setDual('跳过','advanceNight()','确认绑定','confirmBloodMix()');
+}
+function confirmBloodMix(){
+  saveCheckpoint('renderBloodMix');
+  if(currentPhaseTarget===null){ toast('请先选择目标'); return; }
+  game.setBloodMix(currentPhaseTarget);
+  toast('混血儿绑定：'+game.getPlayerById(currentPhaseTarget).name);
+  advanceNight();
+}
+
+// --- 转化者带刀 ---
+function renderConvertedKill(){
+  currentPhaseTarget = null;
+  // 找到最后一个有刀权的转化者
+  var converted = null;
+  for(var i=0; i<game.players.length; i++){
+    var p = game.players[i];
+    if(p.alive && p.recruited && game.convertedHasKillRight(p)){
+      converted = p; break;
+    }
+  }
+  var cName = converted ? converted.name : '转化者';
+  setInfo('🐺 <strong>转化者请睁眼</strong><br>'+cName+'，你已成为最后一狼，清空原有技能获得刀权<br>请确认今晚你要击杀的对象');
+  renderGrid('converted_kill');
+  setDual('空刀（不杀）','convertedNoKill()','确认击杀','confirmConvertedKill()');
+}
+function convertedNoKill(){
+  game.nightActions.convertedKill = null;
+  advanceNight();
+}
+function confirmConvertedKill(){
+  saveCheckpoint('renderConvertedKill');
+  if(currentPhaseTarget===null){ toast('请先选择击杀目标'); return; }
+  game.nightActions.convertedKill = currentPhaseTarget;
+  toast('转化者击杀目标：'+game.getPlayerById(currentPhaseTarget).name);
+  advanceNight();
+}
+
+// --- 孤独少女 ---
+function renderLonelyGirl(){
+  currentPhaseTarget = null;
+  setInfo('👧 <strong>孤独少女请睁眼（仅首夜）</strong><br>请选择你的榜样，你将全程跟随榜样的阵营胜负<br><span style="color:var(--muted);font-size:.85em">即使被转化为狼，胜利条件仍跟随榜样<br>必须选择一名榜样，不能跳过</span>');
+  renderGrid('lonely_girl');
+  setAction('确认选择','confirmLonelyGirl()');
+}
+function confirmLonelyGirl(){
+  saveCheckpoint('renderLonelyGirl');
+  if(currentPhaseTarget===null){ toast('请先选择榜样'); return; }
+  var lg = game.getAliveRole('lonely_girl')[0];
+  if(lg && currentPhaseTarget === lg.id){ toast('不能选择自己'); return; }
+  if(!game.setLonelyGirlTarget(currentPhaseTarget)){ toast('选择失败'); return; }
+  var target = game.getPlayerById(currentPhaseTarget);
+  toast('孤独少女的榜样：'+target.name);
+  advanceNight();
+}
+
+// --- 白神确认（仅首夜） ---
+function renderIdiotConfirm(){
+  var idiots = game.getAliveRole('idiot');
+  if(idiots.length===0){ advanceNight(); return; }
+  var names = [];
+  for(var i=0;i<idiots.length;i++) names.push(idiots[i].name);
+  setInfo('🧠 <strong>白神请睁眼（仅首夜）</strong><br>确认身份：'+names.join('、'));
+  setAction('确认','advanceNight()');
+}
+
+// --- 猎人确认（每晚） ---
+function renderHunterConfirm(){
+  var hunters = game.getAliveRole('hunter');
+  if(hunters.length===0){ advanceNight(); return; }
+  var html = '🏹 <strong>猎人请睁眼</strong><br><br>今晚你的开枪状态是：<br><br>';
+  for(var i=0;i<hunters.length;i++){
+    var h = hunters[i];
+    // 检查猎人是否被女巫毒了（女巫阶段在猎人确认之前）
+    var poisoned = (game.nightActions.witchPoison !== null && game.nightActions.witchPoison !== undefined && game.nightActions.witchPoison === h.id);
+    // 检查猎人是否被双摄（连续两晚梦游同一人，摄梦阶段在猎人确认之前）
+    var doubleDreamed = (game.nightActions.dreamweaver === h.id && game.lastDreamweaverTarget === h.id);
+    var cantShoot = poisoned || doubleDreamed;
+    var status = '';
+    if(poisoned) status = '👎 被毒，不能开枪';
+    else if(doubleDreamed) status = '👎 被双摄，不能开枪';
+    else status = '👍 可以开枪';
+    html += h.name + '：' + status;
+    if(i < hunters.length-1) html += '<br>';
+  }
+  setInfo(html);
+  setAction('确认','advanceNight()');
+}
+
+// ============================================================
+// 夜间结算 → 白天
+// ============================================================
+function resolveAndGoDay(){
+  var res = game.resolveNight();
+  lastNightDeaths = res.deaths || [];
+  lastNightDeathHtml = buildNightResultHtml(res);
+  enterDay();
+}
+
+// 构建法官可直接照读的夜间结果话术
+function buildNightResultHtml(res){
+  var day = game.day;
+  var html = '<div class="info-box yellow">📜 <strong>法官播报参考</strong></div>';
+
+  // 平安夜
+  if(res.deaths.length === 0){
+    html += '<div class="info-box green">🌙 昨夜平安，无人死亡</div>';
+    return html;
+  }
+
+  // 遗言规则
+  var willHint = (day === 1) ? '有遗言' : '无遗言';
+
+  // 单死
+  if(res.deaths.length === 1){
+    var d = res.deaths[0];
+    var dp0 = game.getPlayerById(d.playerId);
+    html += '<div class="info-box red">🌙 <strong>'+dp0.name+'</strong> 倒牌，'+willHint;
+    html += '<br><br>（遗言环节）';
+    var cantShoot = (dp0.role === 'hunter' || dp0.role === 'wolf_king' || (dp0.role === 'mechanist' && game.mechanistRole === 'mechanist_hunter' && game.mechanistLearned === dp0.id && !game.mechanistHunterShotUsed)) && dp0.deathByPoison;
+    if(cantShoot){
+      var deathReason = dp0.deathReason || '';
+      var shootBlockHint = deathReason.indexOf('毒') >= 0 ? '吃毒' : (deathReason.indexOf('摄') >= 0 ? '被摄梦' : '无法发动技能');
+      html += '<br><br>⛔ '+dp0.name+'（'+game.getRoleName(dp0.role)+'）'+shootBlockHint+'，无法发动技能';
+    } else {
+      html += '<br><br>是否发动技能？5、4、3、2、1';
+    }
+    html += '</div>';
+  }
+  // 双死/多死
+  else {
+    var names = [];
+    for(var i=0;i<res.deaths.length;i++){
+      names.push(game.getPlayerById(res.deaths[i].playerId).name);
+    }
+    html += '<div class="info-box red">🌙 <strong>'+names.join('、')+'</strong> 倒牌，'+willHint;
+    html += '<br><br>（遗言环节）';
+    html += '<br><br>';
+    for(var j=0;j<res.deaths.length;j++){
+      var dp = game.getPlayerById(res.deaths[j].playerId);
+      var cantShootM = (dp.role === 'hunter' || dp.role === 'wolf_king' || (dp.role === 'mechanist' && game.mechanistRole === 'mechanist_hunter' && game.mechanistLearned === dp.id && !game.mechanistHunterShotUsed)) && dp.deathByPoison;
+      if(cantShootM){
+        var deathReasonM = dp.deathReason || '';
+        var shootBlockHintM = deathReasonM.indexOf('毒') >= 0 ? '吃毒' : (deathReasonM.indexOf('摄') >= 0 ? '被摄梦' : '无法发动技能');
+        html += '⛔ '+dp.name+'（'+game.getRoleName(dp.role)+'）'+shootBlockHintM+'，无法发动技能';
+      } else {
+        html += dp.name+' 是否发动技能？5、4、3、2、1';
+      }
+      if(j < res.deaths.length - 1) html += '<br>';
+    }
+    html += '</div>';
+  }
+
+  // 拯救信息（上帝视角）
+  if(res.saves.length > 0){
+    html += '<div class="info-box blue">🛡️ <strong>夜间保存（上帝视角）</strong>：<br>';
+    for(var k=0;k<res.saves.length;k++){
+      html += res.saves[k].display+'<br>';
+    }
+    html += '</div>';
+  }
+
+  return html;
+}
+
+// 生成遗言提示文字
+function buildWillHint(day, deathType){
+  if(deathType === 'night'){
+    return day === 1 ? '有遗言' : '无遗言';
+  } else if(deathType === 'vote'){
+    return '有遗言';
+  }
+  return '';
+}
+
+// 构建白天放逐的法官话术
+// ============================================================
+// 猎人开枪
+// ============================================================
+function renderHunterShoot(){
+  setInfo('🏹 <strong>猎人发动技能</strong><br>点击一名活着的玩家将其带走，或选择不开枪');
+  currentPhaseTarget = null;
+  renderGrid('hunter_shoot');
+  setDual('不开枪','afterHunterShoot()','确认开枪','confirmHunterShoot()');
+}
+function confirmHunterShoot(){
+  saveCheckpoint('renderHunterShoot');
+  if(currentPhaseTarget===null){ toast('请先选择目标'); return; }
+  var r = game.hunterShoot(currentPhaseTarget);
+  if(r.success){
+    // 标记机械猎人已开枪（一次性）
+    if(game.mechanistRole === 'mechanist_hunter') game.mechanistHunterShotUsed = true;
+    toast('猎人带走：'+r.targetName);
+    // 被带走的玩家的遗言跟随猎人的遗言规则
+    if(r.hunterHasWill){
+      setResult(getCurrentResultHtml() + '<div class="info-box blue">🏹 被带走的 '+r.targetName+'，有遗言<br><br>（遗言环节）</div>');
+    } else {
+      setResult(getCurrentResultHtml() + '<div class="info-box blue">🏹 被带走的 '+r.targetName+'，无遗言</div>');
+    }
+  }
+  afterHunterShoot();
+}
+function afterHunterShoot(){
+  var win = game.checkWin();
+  if(win){ showGameOver(win); return; }
+  if(hunterShootAfterNight){
+    hunterShootAfterNight = false;
+    // 检查白天是否有警长死亡（猎人开枪可能打死警长）
+    if(checkPoliceDeath('day')) return;
+    startSpeech();
+  } else {
+    if(checkPoliceDeath('day')) return;
+    afterWolfKing();
+  }
+}
+
+function getCurrentResultHtml(){
+  return $('game-result').innerHTML || '';
+}
+
+// ============================================================
+// 白天流程
+// ============================================================
+function enterDay(){
+  game.phase = 'day_start';
+  currentPhaseTarget = null;
+  $('game-title').textContent = '第 '+game.day+' 天 · 白天';
+  clearResult();
+
+  // 熊咆哮判定（用夜晚开始时的快照，确保即使熊当晚死亡也能报出结果）
+  var bearInfo = '';
+  if(game.bearGrowledSnapshot !== null && game.bearGrowledSnapshot !== undefined){
+    if(game.bearGrowledSnapshot){
+      bearInfo = '🐻 <strong>熊咆哮了！</strong><br><span style="color:var(--muted);font-size:.85em">左右邻位存在狼人或转化者</span>';
+    } else {
+      bearInfo = '🐻 <strong>熊没有咆哮</strong>';
+    }
+  }
+
+  // 仅第一天有上警环节
+  if(game.day === 1){
+    if(bearInfo){
+      setInfo(bearInfo + '<br><br>天亮了，继续闭眼，上警的玩家请举手');
+      setAction('继续','startPoliceCampaign()');
+      return;
+    }
+    setInfo('☀️ 天亮了，继续闭眼，上警的玩家请举手');
+    startPoliceCampaign();
+  } else {
+    if(bearInfo){
+      setInfo(bearInfo);
+      setAction('继续','showNightResults()');
+      return;
+    }
+    showNightResults();
+  }
+}
+
+// ============================================================
+// 上警环节（第一天）
+// ============================================================
+
+// 第一步：标记上警玩家
+function startPoliceCampaign(){
+  game.phase = 'police';
+  currentPhaseTarget = null;
+  setInfo('👮 <strong>上警阶段</strong><br>天亮了，继续闭眼，上警的玩家请举手<br><br>点击玩家标记上警 / 再次点击取消');
+  renderGrid('police');
+  var btns = [];
+  btns.push({label:'无人上警（跳过）', action:'skipPolice()', cls:'btn btn-secondary'});
+  btns.push({label:'确认上警名单', action:'confirmPoliceCampaign()', cls:'btn btn-primary'});
+  // 警上狼人自爆按钮
+  var canExplode = game.players.filter(function(p){
+    return p.alive && game.isWolfTeam(p) && !p.recruited && p.role !== 'hidden_wolf' && p.role !== 'mechanist';
+  }).length > 0;
+  if(canExplode){
+    btns.push({label:'🐺 狼人自爆', action:'policeWolfExplode()', cls:'btn btn-warn'});
+  }
+  renderMultiBtn(btns);
+}
+
+function skipPolice(){
+  saveCheckpoint('startPoliceCampaign');
+  game.policeCandidates = [];
+  game.police = null;
+  showNightResults();
+}
+
+function togglePoliceCandidate(pid){
+  var p = game.getPlayerById(pid);
+  if(!p){ return; }
+  var idx = game.policeCandidates.indexOf(pid);
+  if(idx>=0) game.policeCandidates.splice(idx,1);
+  else game.policeCandidates.push(pid);
+  // 重新渲染显示当前标记
+  renderGrid('police');
+}
+
+// 第二步：确认上警后，展示上警玩家列表+随机选号
+function confirmPoliceCampaign(){
+  saveCheckpoint('startPoliceCampaign');
+  if(game.policeCandidates.length === 0){
+    game.police = null;
+    showNightResults();
+    return;
+  }
+  // 全体上警，警徽自动流失
+  if(game.policeCandidates.length === game.players.length){
+    var names = [];
+    for(var i=0;i<game.policeCandidates.length;i++){
+      names.push(game.getPlayerById(game.policeCandidates[i]).name);
+    }
+    game.police = null;
+    clearResult();
+    setInfo('👮 <strong>警徽流失</strong><br><br>全体玩家上警，警徽自动流失');
+    setResult('<div class="info-box yellow">📜 全体上警，警徽自动流失</div>');
+    setAction('继续','afterPoliceLost()');
+    return;
+  }
+  if(game.policeCandidates.length === 1){
+    var autoP = game.getPlayerById(game.policeCandidates[0]);
+    game.police = game.policeCandidates[0];
+    toast('🏅 警长：'+autoP.name+'（仅一人上警，自动当选）');
+    setResult('<div class="info-box green">🏅 只有'+autoP.name+'上警，'+autoP.name+'自动当选警长</div>');
+    showNightResults();
+    return;
+  }
+  // 2人以上上警，先展示上警玩家列表和随机选号
+  showPoliceCandidateList();
+}
+
+function showPoliceCandidateList(){
+  var names = [];
+  for(var i=0;i<game.policeCandidates.length;i++){
+    names.push(game.getPlayerById(game.policeCandidates[i]).name);
+  }
+  // 随机选一个号码作为发言起点
+  var randIdx = Math.floor(Math.random() * game.policeCandidates.length);
+  var randPlayer = game.getPlayerById(game.policeCandidates[randIdx]);
+
+  game.phase = 'police_list';
+  setInfo('👮 <strong>上警的玩家有</strong><br><br>'+names.join('、')+
+    '<br><br>随机点数 <strong>'+randPlayer.name+'</strong>，由'+randPlayer.name+'开始正序发言');
+  renderGrid('police_list');
+  var btns2 = [];
+  btns2.push({label:'继续（进入退水环节）', action:'startPoliceWithdraw()', cls:'btn btn-primary'});
+  var canExplode2 = game.players.filter(function(p){
+    return p.alive && game.isWolfTeam(p) && !p.recruited && p.role !== 'hidden_wolf' && p.role !== 'mechanist';
+  }).length > 0;
+  if(canExplode2){
+    btns2.push({label:'🐺 狼人自爆', action:'policeWolfExplode()', cls:'btn btn-warn'});
+  }
+  renderMultiBtn(btns2);
+}
+
+function afterPoliceLost(){
+  clearResult();
+  var win = game.checkWin();
+  if(win){ showGameOver(win); return; }
+  showNightResults();
+}
+
+// 第三步：退水环节
+function startPoliceWithdraw(){
+  game.phase = 'police_withdraw';
+  policeWithdrawIds = [];
+  currentPhaseTarget = null;
+  var names = [];
+  for(var i=0;i<game.policeCandidates.length;i++){
+    names.push(game.getPlayerById(game.policeCandidates[i]).name);
+  }
+  setInfo('👮 <strong>退水自爆环节</strong><br>退水的玩家请举手<br><br>当前上警玩家：'+names.join('、')+'<br><br>点击要退水的玩家 / 再次点击取消');
+  renderGrid('police_withdraw');
+  var btns3 = [];
+  btns3.push({label:'无人退水', action:'confirmPoliceWithdraw()', cls:'btn btn-secondary'});
+  btns3.push({label:'确认退水', action:'confirmPoliceWithdraw()', cls:'btn btn-primary'});
+  var canExplode3 = game.players.filter(function(p){
+    return p.alive && game.isWolfTeam(p) && !p.recruited && p.role !== 'hidden_wolf' && p.role !== 'mechanist';
+  }).length > 0;
+  if(canExplode3){
+    btns3.push({label:'🐺 狼人自爆', action:'policeWolfExplode()', cls:'btn btn-warn'});
+  }
+  renderMultiBtn(btns3);
+}
+
+function togglePoliceWithdraw(pid){
+  var idx = policeWithdrawIds.indexOf(pid);
+  var p = game.getPlayerById(pid);
+  if(idx>=0){
+    policeWithdrawIds.splice(idx,1);
+    toast(p.name+' 取消退水');
+  } else {
+    policeWithdrawIds.push(pid);
+    toast(p.name+' 标记退水');
+  }
+  renderGrid('police_withdraw');
+}
+
+// ---- 警上狼人自爆 ----
+function policeWolfExplode(){
+  policeExplodeReturnFn = function(){ startPoliceCampaign(); };
+  game.phase = 'wolf_explode';
+  currentPhaseTarget = null;
+  setInfo('🐺 <strong>狼人自爆（警上）</strong><br>哪位狼人自爆？点击该玩家<br><span style="color:var(--muted);font-size:.85em">警上自爆：警徽流失，直接进入黑夜</span>');
+  renderGrid('wolf_explode');
+  setDual('取消','policeExplodeReturnFn()','确认自爆','confirmPoliceWolfExplode()');
+}
+function confirmPoliceWolfExplode(){
+  saveCheckpoint('startPoliceCampaign');
+  if(currentPhaseTarget===null){ toast('请先选择自爆的狼人'); return; }
+  var p = game.getPlayerById(currentPhaseTarget);
+  if(!p.alive){ toast('该玩家已出局'); return; }
+  if(!game.isWolfTeam(p)){
+    toast('只有狼阵营的玩家可以自爆');
+    return;
+  }
+  if(p.recruited){ toast('转化者不能自爆'); return; }
+  if(p.role === 'hidden_wolf'){ toast('隐狼不能自爆'); return; }
+  if(p.role === 'mechanist'){ toast('机械狼不能自爆'); return; }
+
+  p.alive = false;
+  p.deathDay = game.day;
+  p.deathReason = '自爆';
+  p.deathByPoison = true;
+  game.history.push({ day:game.day, action:'wolf_explode', playerId:p.id });
+  toast('🐺 '+p.name+' 自爆出局');
+
+  // 警徽流失
+  game.police = null;
+  game.policeCandidates = [];
+
+  // 胜负判定
+  game._lastEliminatedName = p.name + ' 自爆';
+  var win = game.checkWin();
+  if(win){ showGameOver(win); return; }
+
+  // 自爆后显示夜间结果，然后进入黑夜
+  clearResult();
+  setResult(lastNightDeathHtml);
+  setInfo('🐺 <strong>'+p.name+' 选择自爆，警徽流失</strong><br><br>天黑请闭眼');
+  setAction('进入第 '+(game.day+1)+' 夜','beginNight()');
+}
+
+// 第四步：确认退水后，显示仍在警上的玩家
+function confirmPoliceWithdraw(){
+  saveCheckpoint('startPoliceWithdraw');
+  // 从候选人中移除退水玩家
+  for(var i=0;i<policeWithdrawIds.length;i++){
+    var idx = game.policeCandidates.indexOf(policeWithdrawIds[i]);
+    if(idx>=0) game.policeCandidates.splice(idx,1);
+  }
+  // 保留 policeWithdrawIds 不清空，供投票阶段判断谁退水了
+
+  if(game.policeCandidates.length === 0){
+    game.police = null;
+    toast('所有上警玩家已退水，警徽流失');
+    setResult('<div class="info-box yellow">📜 所有上警玩家退水，警徽流失</div>');
+    showNightResults();
+    return;
+  }
+  if(game.policeCandidates.length === 1){
+    var autoP = game.getPlayerById(game.policeCandidates[0]);
+    game.police = game.policeCandidates[0];
+    toast('🏅 警长：'+autoP.name+'（退水后仅剩一人，自动当选）');
+    setResult('<div class="info-box green">🏅 只有'+autoP.name+'留在警上，'+autoP.name+'自动当选警长</div>');
+    showNightResults();
+    return;
+  }
+
+  // 2人以上，进入警下投票选警长
+  startPoliceSelect();
+}
+
+// 第五步：警下投票选警长（使用模态逐人选票）
+function startPoliceSelect(){
+  game.phase = 'police_select';
+  selectedPoliceCandidate = null;
+  voteRecords = {};
+  policeVoteRound = 1;
+  pkPlayers = [];
+  var candNames = [];
+  for(var i=0;i<game.policeCandidates.length;i++){
+    candNames.push(game.getPlayerById(game.policeCandidates[i]).name);
+  }
+  clearResult();
+  var html = '👮 <strong>竞选投票（第一轮）</strong><br>仍留在警上的玩家有：<strong>'+candNames.join('、')+'</strong>';
+  html += '<br><br>请<strong>警下玩家</strong>闭眼投票（上警的和退水的都不能投）';
+  setInfo(html);
+  renderPoliceVoteGrid();
+  setAction('完成投票','finishPoliceVote()');
+}
+
+function renderPoliceVoteGrid(){
+  var g = $('game-grid');
+  if(!g) return;
+  g.innerHTML = '';
+  // 第二轮（PK后）只显示PK的玩家
+  var displayCandidates = (policeVoteRound === 2) ? pkPlayers : game.policeCandidates;
+  for(var i=0;i<game.players.length;i++){
+    (function(p){
+      var card = document.createElement('div');
+      card.className = 'player-card';
+      var isCandidate = displayCandidates.indexOf(p.id) >= 0;
+      if(!p.alive && !isCandidate) card.classList.add('dead');
+      var tm = game.getTeam(p);
+      if(tm==='wolf') card.classList.add('wolf-team');
+      else if(tm==='god') card.classList.add('god-team');
+      else card.classList.add('villager-team');
+      // 上警候选人高亮（包括已出局的候选人）
+      if(isCandidate){
+        card.classList.add('police-selected');
+      }
+      if(isCandidate && voteRecords[p.id] && voteRecords[p.id].length > 0){
+        var voterCount = voteRecords[p.id].length;
+        var extra = '<div class="vote-badge">'+voterCount+'票</div>';
+        card.innerHTML = '<div class="num">#'+(p.id+1)+'</div><div class="pname">'+p.name+'</div>'+extra;
+      } else {
+        card.innerHTML = '<div class="num">#'+(p.id+1)+'</div><div class="pname">'+p.name+'</div>';
+      }
+      // 只有候选人可以被点击记录票
+      if(isCandidate){
+        card.onclick = function(){ openPoliceVoteModal(p.id); };
+      }
+      g.appendChild(card);
+    })(game.players[i]);
+  }
+}
+
+function openPoliceVoteModal(targetId){
+  voteModalTarget = targetId;
+  // 警长竞选投票：根据轮次决定谁可以投票
+  var eligibleVoters = [];
+  for(var i=0;i<game.players.length;i++){
+    var p = game.players[i];
+    if(!p.alive) continue;
+    if(policeVoteRound === 1){
+      // 第一轮：只有警下（没上警的）可以投，退水的也不能投
+      if(game.policeCandidates.indexOf(p.id) < 0 && policeWithdrawIds.indexOf(p.id) < 0){
+        eligibleVoters.push(p.id);
+      }
+    } else {
+      // 第二轮（PK后）：除了PK的人之外，所有人都可以投
+      if(pkPlayers.indexOf(p.id) < 0){
+        eligibleVoters.push(p.id);
+      }
+    }
+  }
+  voteModalSelected = (voteRecords[targetId] || []).slice();
+  renderPoliceVoteModal(eligibleVoters);
+  $('modal-overlay').classList.add('active');
+}
+
+function renderPoliceVoteModal(eligibleVoters){
+  var target = game.getPlayerById(voteModalTarget);
+  var content = $('modal-content');
+  content.innerHTML = '';
+
+  var header = document.createElement('h3');
+  header.textContent = '投给 ' + target.name + ' 的票';
+  content.appendChild(header);
+
+  var selectedInfo = document.createElement('div');
+  selectedInfo.style = 'margin-bottom:8px;font-size:.85em;color:var(--muted)';
+  if(voteModalSelected.length > 0){
+    var names = [];
+    for(var s=0;s<voteModalSelected.length;s++){
+      names.push(game.getPlayerById(voteModalSelected[s]).name + '(1票)');
+    }
+    selectedInfo.textContent = '已选：' + names.join('、') + ' = ' + voteModalSelected.length + '票';
+  } else {
+    selectedInfo.textContent = '未选择投票人';
+  }
+  content.appendChild(selectedInfo);
+
+  var grid = document.createElement('div');
+  grid.className = 'role-list';
+  for(var i=0;i<game.players.length;i++){
+    (function(p){
+      if(!p.alive) return;
+      // 只有非候选人可以投票
+      if(eligibleVoters.indexOf(p.id) < 0) return;
+      // 检查是否已投给其他候选人
+      var assignedToAnother = false;
+      var assignedTarget = null;
+      for(var tid in voteRecords){
+        if(parseInt(tid) === voteModalTarget) continue;
+        if(voteRecords[tid].indexOf(p.id) >= 0){ assignedToAnother = true; assignedTarget = parseInt(tid); break; }
+      }
+      var item = document.createElement('div');
+      item.className = 'role-item';
+      if(assignedToAnother){
+        item.style.opacity = '0.3';
+        item.style.pointerEvents = 'none';
+        item.textContent = p.name + '(已投'+game.getPlayerById(assignedTarget).name+')';
+      } else {
+        var isSelected = voteModalSelected.indexOf(p.id) >= 0;
+        if(isSelected){
+          item.style.borderColor = 'var(--accent)';
+          item.style.background = '#2d1f5e';
+        }
+        item.textContent = p.name;
+        item.onclick = function(){
+          var idx = voteModalSelected.indexOf(p.id);
+          if(idx >= 0) voteModalSelected.splice(idx, 1);
+          else voteModalSelected.push(p.id);
+          renderPoliceVoteModal(eligibleVoters);
+        };
+      }
+      grid.appendChild(item);
+    })(game.players[i]);
+  }
+  content.appendChild(grid);
+
+  var btnGroup = document.createElement('div');
+  btnGroup.className = 'btn-group';
+  btnGroup.style.marginTop = '12px';
+  // 全票按钮
+  var allVoteBtn = document.createElement('button');
+  allVoteBtn.className = 'btn btn-warn';
+  allVoteBtn.textContent = '全票';
+  allVoteBtn.onclick = function(){
+    voteModalSelected = eligibleVoters.slice();
+    renderPoliceVoteModal(eligibleVoters);
+  };
+  btnGroup.appendChild(allVoteBtn);
+  if(voteRecords[voteModalTarget] && voteRecords[voteModalTarget].length > 0){
+    var clearBtn = document.createElement('button');
+    clearBtn.className = 'btn btn-danger';
+    clearBtn.textContent = '清除';
+    clearBtn.onclick = function(){
+      delete voteRecords[voteModalTarget];
+      closeModal();
+      renderPoliceVoteGrid();
+    };
+    btnGroup.appendChild(clearBtn);
+  }
+  var cancelBtn = document.createElement('button');
+  cancelBtn.className = 'btn btn-secondary';
+  cancelBtn.textContent = '取消';
+  cancelBtn.onclick = closeModal;
+  btnGroup.appendChild(cancelBtn);
+  var confirmBtn = document.createElement('button');
+  confirmBtn.className = 'btn btn-success';
+  confirmBtn.textContent = '确定';
+  confirmBtn.onclick = function(){
+    if(voteModalSelected.length === 0){
+      delete voteRecords[voteModalTarget];
+    } else {
+      voteRecords[voteModalTarget] = voteModalSelected.slice();
+    }
+    closeModal();
+    renderPoliceVoteGrid();
+    toast(voteModalSelected.length > 0 ? '已记录 '+voteModalSelected.length+' 张票' : '已清除记录');
+  };
+  btnGroup.appendChild(confirmBtn);
+  content.appendChild(btnGroup);
+}
+
+function finishPoliceVote(){
+  saveCheckpoint('startPoliceSelect');
+  if(Object.keys(voteRecords).length === 0){
+    toast('无人当选警长');
+    game.police = null;
+    showNightResults();
+    return;
+  }
+
+  // 计算票数
+  var voteCounts = {};
+  for(var tid in voteRecords){
+    voteCounts[parseInt(tid)] = voteRecords[tid].length;
+  }
+  // 找最高票
+  var maxVotes = 0;
+  var maxTargets = [];
+  for(var t in voteCounts){
+    if(voteCounts[t] > maxVotes){
+      maxVotes = voteCounts[t]; maxTargets = [parseInt(t)];
+    } else if(voteCounts[t] === maxVotes){
+      maxTargets.push(parseInt(t));
+    }
+  }
+
+  // 生成播报话术（统一用playerNum+name格式）
+  var announceLines = [];
+  for(var tid in voteRecords){
+    var voters = voteRecords[tid];
+    var target = game.getPlayerById(parseInt(tid));
+    var voterNames = [];
+    for(var v=0;v<voters.length;v++){
+      var vp = game.getPlayerById(voters[v]);
+      voterNames.push(vp.name);
+    }
+    announceLines.push(voterNames.join('、') + '投给了' + target.name);
+  }
+
+  var resultHtml = '<div class="info-box yellow">📜 <strong>警长竞选结果（第'+policeVoteRound+'轮）</strong></div>';
+
+  if(maxTargets.length > 1){
+    var tiedNames = [];
+    for(var m=0;m<maxTargets.length;m++){
+      tiedNames.push(game.getPlayerById(maxTargets[m]).name);
+    }
+    resultHtml += '<div class="info-box blue">👮 竞选投票结果<br><br>';
+    resultHtml += announceLines.join('，');
+
+    if(policeVoteRound === 1){
+      // 第一轮平票 → 进入PK环节
+      resultHtml += '<br><br><strong>平票！'+tiedNames.join('、')+'同票</strong>';
+      resultHtml += '<br><br>进入PK环节，平票玩家依次发言</div>';
+      setResult(resultHtml);
+      pkPlayers = maxTargets.slice();
+      setAction('PK发言结束，进入第二轮投票','startPKRound()');
+      return;
+    } else {
+      // 第二轮还平票 → 警徽流失
+      resultHtml += '<br><br><strong>依然平票，'+tiedNames.join('、')+'同票，无人当选警长，警徽流失</strong></div>';
+      setResult(resultHtml);
+      game.police = null;
+      setAction('继续','afterPoliceLost()');
+      return;
+    }
+  }
+
+  // 有人当选
+  var electedId = maxTargets[0];
+  var elected = game.getPlayerById(electedId);
+  game.police = electedId;
+  resultHtml += '<div class="info-box green">👮 竞选投票结果（第'+policeVoteRound+'轮）<br><br>';
+  resultHtml += announceLines.join('，');
+  resultHtml += '<br><br>🏅 <strong>'+elected.name+'</strong> 当选警长！</div>';
+  setResult(resultHtml);
+  toast('🏅 '+elected.name+' 当选警长！');
+  setAction('继续','afterPoliceElect()');
+}
+
+// 第六步：PK发言后进入第二轮投票
+function startPKRound(){
+  policeVoteRound = 2;
+  voteRecords = {};
+  var pkNames = [];
+  for(var i=0;i<pkPlayers.length;i++){
+    pkNames.push(game.getPlayerById(pkPlayers[i]).name);
+  }
+  clearResult();
+  var html = '👮 <strong>竞选投票（第二轮）</strong><br>PK玩家：<strong>'+pkNames.join('、')+'</strong>';
+  html += '<br><br>请<strong>除PK玩家外的所有玩家</strong>投票';
+  html += '<br><br>（包括警下的、退水的、上警未退水但没进PK的）';
+  setInfo(html);
+  renderPoliceVoteGrid();
+  setAction('完成投票','finishPoliceVote()');
+}
+
+function afterPoliceElect(){
+  clearResult();
+  var win = game.checkWin();
+  if(win){ showGameOver(win); return; }
+  showNightResults();
+}
+
+// ---- 警长死亡统一检查 ----
+// phase: 'night' = 夜间死亡，'day' = 白天死亡
+function checkPoliceDeath(phase){
+  if(game.police === null) return false;
+  var p = game.getPlayerById(game.police);
+  if(!p){ game.police = null; return false; }
+  if(!p.alive){
+    if(phase === 'night') policeTransferFromNight = true;
+    else policeTransferAfterExplode = true; // 用同一个标记触发移交UI，完成后走afterWolfKing
+    startTransferPolice();
+    return true;
+  }
+  return false;
+}
+// ---- 夜间检查警长死亡 ----
+function checkNightPoliceDeath(){
+  return checkPoliceDeath('night');
+}
+
+// ============================================================
+// 死亡播报 → 技能发动 → 发言
+// ============================================================
+function showNightResults(){
+  setResult(lastNightDeathHtml);
+
+  // 检查是否有猎人/狼王/机械猎人死亡（非毒死），需要触发开枪
+  var hasShootableDeath = false;
+  for(var j=0;j<lastNightDeaths.length;j++){
+    var dp = game.getPlayerById(lastNightDeaths[j].playerId);
+    if(dp && !dp.deathByPoison){
+      if(dp.role === 'hunter' || dp.role === 'wolf_king'){
+        hasShootableDeath = true;
+      }
+      // 机械猎人：机械狼变身猎人且非毒死且未开过枪
+      if(dp.role === 'mechanist' && game.mechanistRole === 'mechanist_hunter' && game.mechanistLearned === dp.id && !game.mechanistHunterShotUsed){
+        hasShootableDeath = true;
+      }
+    }
+  }
+
+  if(hasShootableDeath){
+    hunterShootAfterNight = true;
+    // 区分猎人和狼王，分别进入对应的开枪界面
+    var hasHunter = false, hasWolfKing = false;
+    for(var j=0;j<lastNightDeaths.length;j++){
+      var dp = game.getPlayerById(lastNightDeaths[j].playerId);
+      if(dp && !dp.deathByPoison){
+        if(dp.role === 'hunter') hasHunter = true;
+        if(dp.role === 'wolf_king') hasWolfKing = true;
+      }
+    }
+    if(hasWolfKing){
+      game.phase = 'wolf_king_shoot';
+      renderWolfKingShoot();
+    } else {
+      game.phase = 'hunter_shoot';
+      renderHunterShoot();
+    }
+    return;
+  }
+
+  // 检查夜间是否有警长死亡，需要移交警徽
+  if(checkNightPoliceDeath()) return;
+
+  // 检查胜负（如屠神/屠民/绑票）
+  var win = game.checkWin();
+  if(win){ showGameOver(win); return; }
+
+  startSpeech();
+}
+
+// ============================================================
+// 发言阶段
+// ============================================================
+function startSpeech(){
+  game.phase = 'speech';
+  currentPhaseTarget = null;
+  // 不清除result！死亡播报信息需要在此阶段持续显示
+
+  var html = '💬 <strong>发言阶段</strong>';
+  if(game.police!==null){
+    html += '&nbsp;&nbsp;|&nbsp;&nbsp;🏅 警长：'+game.getPlayerById(game.police).name;
+    html += '<br><br>请警长选择发言顺序，警左或警右';
+  } else {
+    // 警徽流失，随机点数
+    var alivePlayers = game.getAlivePlayers();
+    if(alivePlayers.length > 0){
+      var randPlayer = alivePlayers[Math.floor(Math.random() * alivePlayers.length)];
+      html += '<br><br>本局游戏警徽流失，随机点数 <strong>'+randPlayer.name+'</strong>，由'+randPlayer.name+'开始正序发言';
+    }
+  }
+  setInfo(html);
+
+  // 构建按钮：发言结束 + 骑士决斗（如果有） + 狼人自爆（如果有狼活着）
+  var btns = [];
+
+  // 检查是否有骑士
+  var knight = game.getAliveRole('knight')[0];
+  if(knight){
+    btns.push({label:'⚔️ 骑士发动决斗', action:'startKnightDuel()', cls:'btn btn-danger'});
+  }
+
+  // 检查是否有狼人可以自爆（隐狼不能自爆，机械狼不能自爆）
+  var canExplodeWolves = game.players.filter(function(p){
+    return p.alive && game.isWolfTeam(p) && p.role !== 'hidden_wolf' && p.role !== 'mechanist';
+  });
+  var hasWolfAlive = canExplodeWolves.length > 0;
+  if(hasWolfAlive){
+    btns.push({label:'🐺 狼人自爆', action:'startWolfExplode()', cls:'btn btn-warn'});
+  }
+
+  btns.push({label:'所有玩家发言结束，进入投票', action:'endSpeechGoVote()', cls:'btn btn-primary'});
+
+  if(btns.length <= 2){
+    if(knight && hasWolfAlive) setTriple('⚔️ 骑士决斗','startKnightDuel()','🐺 狼人自爆','startWolfExplode()','发言结束，进入投票','endSpeechGoVote()');
+    else if(knight) setDual('⚔️ 骑士决斗','startKnightDuel()','发言结束，进入投票','endSpeechGoVote()');
+    else if(hasWolfAlive) setDual('🐺 狼人自爆','startWolfExplode()','发言结束，进入投票','endSpeechGoVote()');
+    else setAction('发言结束，进入投票','endSpeechGoVote()');
+  } else {
+    renderMultiBtn(btns);
+  }
+
+  renderGrid('speech');
+}
+
+// 发言结束 → 归票 → 投票
+function endSpeechGoVote(){
+  clearResult();
+  var html = '💬 <strong>所有玩家发言结束</strong><br><br>';
+  if(game.police !== null){
+    html += '警长请归票，警长归票X号<br><br>';
+  } else {
+    html += '本局游戏警徽流失，所有玩家自由投票<br><br>';
+  }
+  html += '所有玩家闭眼投票';
+  setInfo(html);
+  setAction('开始投票','startVoteCollect()');
+}
+
+// ============================================================
+// 狼人自爆
+// ============================================================
+function startWolfExplode(){
+  game.phase = 'wolf_explode';
+  currentPhaseTarget = null;
+  setInfo('🐺 <strong>狼人自爆</strong><br>哪位狼人自爆？点击该玩家');
+  renderGrid('wolf_explode');
+  setDual('取消','startSpeech()','确认自爆','confirmWolfExplode()');
+}
+
+function confirmWolfExplode(){
+  saveCheckpoint('startWolfExplode');
+  if(currentPhaseTarget===null){ toast('请先选择自爆的狼人'); return; }
+  var p = game.getPlayerById(currentPhaseTarget);
+  if(!p.alive){ toast('该玩家已出局'); return; }
+  // 确认是狼阵营
+  if(!game.isWolfTeam(p)){
+    toast('只有狼阵营的玩家可以自爆');
+    return;
+  }
+  p.alive = false;
+  p.deathDay = game.day;
+  p.deathReason = '自爆';
+  p.deathByPoison = true;  // 自爆和毒死一样，不能开枪
+  game.history.push({ day:game.day, action:'wolf_explode', playerId:p.id });
+
+  toast('🐺 '+p.name+' 自爆出局');
+
+  // 胜负判定
+  game._lastEliminatedName = p.name + ' 自爆';
+  var win = game.checkWin();
+  if(win){ showGameOver(win); return; }
+
+  // 警长自爆：立即移交警徽再进入黑夜
+  if(game.police === p.id){
+    policeTransferAfterExplode = true;
+    var explodePlayerId = p.id;
+    startTransferPolice();
+    return;
+  }
+
+  // 自爆后直接进入黑夜，跳过投票
+  clearResult();
+  setInfo('🐺 <strong>'+p.name+' 选择自爆，直接进入黑夜</strong><br><br>天黑请闭眼');
+  setAction('进入第 '+(game.day+1)+' 夜','beginNight()');
+}
+
+// ============================================================
+// 骑士决斗
+// ============================================================
+function startKnightDuel(){
+  game.phase = 'knight_duel';
+  currentPhaseTarget = null;
+  setInfo('⚔️ <strong>骑士决斗</strong><br>点击一名玩家决斗（对方是狼则对方出局，否则骑士出局）');
+  renderGrid('knight_duel');
+  setDual('取消决斗','startSpeech()','确认决斗','confirmKnightDuel()');
+}
+function confirmKnightDuel(){
+  saveCheckpoint('startKnightDuel');
+  if(currentPhaseTarget===null){ toast('请先选择决斗目标'); return; }
+  var r = game.knightDuel(currentPhaseTarget);
+  if(!r.success){ toast('决斗失败：'+r.reason); return; }
+
+  clearResult();
+  var html = '<div class="info-box yellow">📜 <strong>法官播报参考</strong></div>';
+  if(r.win){
+    html += '<div class="info-box red">⚔️ 骑士发动决斗！<br><br>'+r.targetName+'（'+r.targetRole+'）是狼，出局<br><br>有遗言<br><br>（遗言环节）<br><br>是否发动技能？5、4、3、2、1</div>';
+    setResult(html);
+    toast(r.targetName+'是狼，出局！');
+    game._lastEliminatedName = r.targetName;
+    // 先检查胜负
+    var win = game.checkWin();
+    if(win){ showGameOver(win); return; }
+    // 被戳的狼是狼王，可以开枪（不是毒死，不是自爆）
+    // 先检查警徽（如果狼王是警长），再让狼王开枪
+    if(game.police !== null && game.getPlayerById(game.police) && !game.getPlayerById(game.police).alive){
+      // 狼王是警长，先移交警徽，移交后再进狼王开枪
+      knightDuelWolfKingPending = true; // 标记：移交后走狼王开枪
+      policeTransferAfterExplode = true;
+      startTransferPolice();
+      return;
+    }
+    if(r.targetRoleId === 'wolf_king'){
+      game.phase = 'wolf_king_shoot';
+      renderWolfKingShoot();
+      return;
+    }
+    // 不是狼王，检查是否是警长，当场移交再进黑夜
+    if(game.police !== null && game.getPlayerById(game.police) && !game.getPlayerById(game.police).alive){
+      policeTransferAfterExplode = true;
+      startTransferPolice();
+    } else {
+      clearResult();
+      setInfo('🐺 <strong>天黑请闭眼</strong>');
+      setAction('进入第 '+(game.day+1)+' 夜','beginNight()');
+    }
+    return;
+  } else {
+    html += '<div class="info-box red">⚔️ 骑士发动决斗！<br><br>'+r.knightName+' 出局<br><br>有遗言<br><br>（遗言环节）</div>';
+  }
+  setResult(html);
+  toast(r.knightName+'出局！');
+  game._lastEliminatedName = r.knightName;
+  var win = game.checkWin();
+  if(win){ showGameOver(win); return; }
+  // 骑士出局，继续发言
+  setAction('继续','startSpeech()');
+}
+
+// ============================================================
+// 投票阶段（逐人选票版）
+// ============================================================
+function startVoteCollect(){
+  game.phase = 'vote_collect';
+  voteRecords = {};
+  currentPhaseTarget = null;
+  clearResult();
+  var html = '🗳️ <strong>投票阶段</strong><br>所有玩家闭眼投票<br><br>点击一名玩家，记录投给TA的票';
+  if(game.police !== null){
+    html += '<br><br>警长1.5票，普通玩家1票';
+  }
+  setInfo(html);
+  renderVoteCollectGrid();
+  setAction('完成投票','finishVoteCollect()');
+}
+
+function renderVoteCollectGrid(){
+  var g = $('game-grid');
+  if(!g) return;
+  g.innerHTML = '';
+  for(var i=0;i<game.players.length;i++){
+    (function(p){
+      var card = document.createElement('div');
+      card.className = 'player-card';
+      if(!p.alive) card.classList.add('dead');
+      var deathTag = '';
+      if(!p.alive && p.deathReason){
+        deathTag = '<div class="role-info" style="color:var(--red)">💀'+p.deathReason+'</div>';
+      }
+      var tm = game.getTeam(p);
+      if(tm==='wolf') card.classList.add('wolf-team');
+      else if(tm==='god') card.classList.add('god-team');
+      else card.classList.add('villager-team');
+      if(game.police===p.id) card.classList.add('sheriff');
+      var extra = '';
+      if(voteRecords[p.id] && voteRecords[p.id].length > 0){
+        var voterCount = voteRecords[p.id].length;
+        var policeVoted = game.police !== null && voteRecords[p.id].indexOf(game.police) >= 0;
+        var voteTotal = voterCount + (policeVoted ? 0.5 : 0);
+        extra += '<div class="vote-badge">'+voteTotal+'票('+voterCount+'人)</div>';
+      }
+      var rn = game.getRoleName(p.role);
+      var ri = game.getRoleIcon(p.role);
+      var otherExtra = '';
+      if(p.recruited) otherExtra += '<div class="role-info" style="color:var(--red)">[已转化]</div>';
+      if(p.whiteCatDead) otherExtra += '<div class="role-info" style="color:var(--yellow)">[多活一天]</div>';
+      if(p.idiotRevealed) otherExtra += '<div class="role-info" style="color:var(--yellow)">[已翻牌]</div>';
+      if(p.role === 'blood_mix' && game.bloodMixInfo){
+        var teamLabel = game.bloodMixInfo.targetTeam === 'wolf' ? '[狼人混]' : '[好人混]';
+        otherExtra += '<div class="role-info" style="color:var(--yellow)">'+teamLabel+'</div>';
+      }
+      if(p.role === 'lonely_girl' && game.lonelyGirlTarget !== null){
+        var lgTarget2 = game.getPlayerById(game.lonelyGirlTarget);
+        if(lgTarget2) otherExtra += '<div class="role-info" style="color:var(--accent2)">[榜样:'+lgTarget2.name+']</div>';
+      }
+      if(p.recruited && game.convertedHasKillRight(p)){
+        otherExtra += '<div class="role-info" style="color:var(--red)">[最后一狼·带刀]</div>';
+      }
+      if(game.whiteCatLostAbility && p.role === 'white_cat' && p.alive){
+        otherExtra += '<div class="role-info" style="color:var(--red)">[翻牌已失效]</div>';
+      }
+      card.innerHTML = '<div class="num">#'+(p.id+1)+'</div><div class="pname">'+ri+' '+rn+'</div>'+otherExtra+deathTag+extra;
+      var canReceiveVote = p.alive && !p.idiotRevealed && !p.whiteCatDead;
+      if(canReceiveVote){
+        card.onclick = function(){ openVoteRecordModal(p.id); };
+      } else if(p.alive && (p.idiotRevealed || p.whiteCatDead)){
+        card.classList.add('unselectable');
+      }
+      g.appendChild(card);
+    })(game.players[i]);
+  }
+}
+
+function openVoteRecordModal(targetId){
+  voteModalTarget = targetId;
+  voteModalSelected = (voteRecords[targetId] || []).slice();
+  renderVoteRecordModal();
+  $('modal-overlay').classList.add('active');
+}
+
+function renderVoteRecordModal(){
+  var target = game.getPlayerById(voteModalTarget);
+  var content = $('modal-content');
+  content.innerHTML = '';
+
+  var header = document.createElement('h3');
+  header.textContent = '记录投给 ' + target.name + ' 的票';
+  content.appendChild(header);
+
+  var selectedInfo = document.createElement('div');
+  selectedInfo.style = 'margin-bottom:8px;font-size:.85em;color:var(--muted)';
+  if(voteModalSelected.length > 0){
+    var names = [];
+    for(var s=0;s<voteModalSelected.length;s++){
+      var sv = game.getPlayerById(voteModalSelected[s]);
+      var label = sv.name;
+      if(game.police !== null && game.police === sv.id) label += '(警长1.5票)';
+      else label += '(1票)';
+      names.push(label);
+    }
+    selectedInfo.textContent = '已选：' + names.join('、') + ' = ' + calcTargetVotes(voteModalSelected) + '票';
+  } else {
+    selectedInfo.textContent = '未选择投票人';
+  }
+  content.appendChild(selectedInfo);
+
+  var grid = document.createElement('div');
+  grid.className = 'role-list';
+  for(var i=0;i<game.players.length;i++){
+    (function(p){
+      if(!p.alive) return;
+      var assignedToAnother = false;
+      var assignedTarget = null;
+      for(var tid in voteRecords){
+        if(parseInt(tid) === voteModalTarget) continue;
+        if(voteRecords[tid].indexOf(p.id) >= 0){ assignedToAnother = true; assignedTarget = parseInt(tid); break; }
+      }
+      var item = document.createElement('div');
+      item.className = 'role-item';
+      if(assignedToAnother){
+        item.style.opacity = '0.3';
+        item.style.pointerEvents = 'none';
+        if(assignedTarget !== null){
+          item.textContent = p.name + '(已投'+game.getPlayerById(assignedTarget).name+')';
+        } else {
+          item.textContent = p.name + '(已投票)';
+        }
+      } else {
+        var isSelected = voteModalSelected.indexOf(p.id) >= 0;
+        if(isSelected){
+          item.style.borderColor = 'var(--accent)';
+          item.style.background = '#2d1f5e';
+        }
+        var label = p.name;
+        if(game.police === p.id) label += ' 👮';
+        item.textContent = label;
+        item.onclick = function(){
+          var idx = voteModalSelected.indexOf(p.id);
+          if(idx >= 0) voteModalSelected.splice(idx, 1);
+          else voteModalSelected.push(p.id);
+          renderVoteRecordModal();
+        };
+      }
+      grid.appendChild(item);
+    })(game.players[i]);
+  }
+  content.appendChild(grid);
+
+  var btnGroup = document.createElement('div');
+  btnGroup.className = 'btn-group';
+  btnGroup.style.marginTop = '12px';
+  // 全票按钮
+  var allVoteBtn = document.createElement('button');
+  allVoteBtn.className = 'btn btn-warn';
+  allVoteBtn.textContent = '全票';
+  allVoteBtn.onclick = function(){
+    voteModalSelected = [];
+    for(var av=0;av<game.players.length;av++){
+      var ap = game.players[av];
+      if(ap.alive && !ap.idiotRevealed && !ap.whiteCatDead) voteModalSelected.push(ap.id);
+    }
+    renderVoteRecordModal();
+  };
+  btnGroup.appendChild(allVoteBtn);
+  if(voteRecords[voteModalTarget] && voteRecords[voteModalTarget].length > 0){
+    var clearBtn = document.createElement('button');
+    clearBtn.className = 'btn btn-danger';
+    clearBtn.textContent = '清除';
+    clearBtn.onclick = function(){
+      delete voteRecords[voteModalTarget];
+      closeModal();
+      renderVoteCollectGrid();
+    };
+    btnGroup.appendChild(clearBtn);
+  }
+  var cancelBtn = document.createElement('button');
+  cancelBtn.className = 'btn btn-secondary';
+  cancelBtn.textContent = '取消';
+  cancelBtn.onclick = closeModal;
+  btnGroup.appendChild(cancelBtn);
+  var confirmBtn = document.createElement('button');
+  confirmBtn.className = 'btn btn-success';
+  confirmBtn.textContent = '确定';
+  confirmBtn.onclick = confirmVoteRecord;
+  btnGroup.appendChild(confirmBtn);
+  content.appendChild(btnGroup);
+}
+
+function calcTargetVotes(voters){
+  var total = 0;
+  for(var i=0;i<voters.length;i++){
+    total += 1.0;
+    if(game.police !== null && game.police === voters[i]) total += 0.5;
+  }
+  return total;
+}
+
+function confirmVoteRecord(){
+  if(voteModalSelected.length === 0){
+    delete voteRecords[voteModalTarget];
+  } else {
+    voteRecords[voteModalTarget] = voteModalSelected.slice();
+  }
+  closeModal();
+  renderVoteCollectGrid();
+  toast(voteModalSelected.length > 0 ? '已记录 '+voteModalSelected.length+' 张票' : '已清除记录');
+}
+
+function finishVoteCollect(){
+  saveCheckpoint('startVoteCollect');
+  if(Object.keys(voteRecords).length === 0){
+    clearResult();
+    setInfo('🗳️ 平票，无人出局');
+    var win = game.checkWin();
+    if(win){ showGameOver(win); return; }
+    setAction('进入第 '+(game.day+1)+' 夜','beginNight()');
+    return;
+  }
+
+  // 计算票数
+  var voteCounts = {};
+  for(var tid in voteRecords){
+    voteCounts[parseInt(tid)] = calcTargetVotes(voteRecords[tid]);
+  }
+  // 找最高票
+  var maxVotes = 0;
+  var maxTargets = [];
+  for(var t in voteCounts){
+    if(voteCounts[t] > maxVotes){
+      maxVotes = voteCounts[t]; maxTargets = [parseInt(t)];
+    } else if(voteCounts[t] === maxVotes){
+      maxTargets.push(parseInt(t));
+    }
+  }
+
+  // 生成播报话术（统一用playerNum+name格式）
+  var announceLines = [];
+  for(var tid in voteRecords){
+    var voters = voteRecords[tid];
+    var target = game.getPlayerById(parseInt(tid));
+    var voterNames = [];
+    var policeIsVoter = false;
+    for(var v=0;v<voters.length;v++){
+      var vp = game.getPlayerById(voters[v]);
+      voterNames.push(vp.name);
+      if(game.police !== null && game.police === voters[v]) policeIsVoter = true;
+    }
+    var line = voterNames.join('、') + '投给了' + target.name;
+    if(policeIsVoter){
+      line += '（其中'+game.getPlayerById(game.police).name+'是警长）';
+    }
+    announceLines.push(line);
+  }
+
+  var resultHtml = '<div class="info-box yellow">📜 <strong>法官播报参考</strong></div>';
+
+  if(maxTargets.length > 1){
+    var tiedNames = [];
+    for(var m=0;m<maxTargets.length;m++){
+      tiedNames.push(game.getPlayerById(maxTargets[m]).name);
+    }
+    resultHtml += '<div class="info-box blue">🗳️ 投票结果<br><br>';
+    resultHtml += announceLines.join('，');
+    resultHtml += '<br><br><strong>平票，'+tiedNames.join('、')+'同票，无人出局</strong></div>';
+    setResult(resultHtml);
+    setInfo('🗳️ 平票，无人出局');
+    var win = game.checkWin();
+    if(win){ showGameOver(win); return; }
+    setAction('进入第 '+(game.day+1)+' 夜','beginNight()');
+    return;
+  }
+
+  // 有人出局
+  var eliminatedId = maxTargets[0];
+  var eliminated = game.getPlayerById(eliminatedId);
+  var allVoters = voteRecords[eliminatedId];
+
+  // 先执行淘汰获取res（含白神/白猫/河豚判断）
+  game._lastEliminatedName = eliminated.name;
+  var res = game.judgeEliminate(eliminatedId, allVoters);
+
+  resultHtml += '<div class="info-box red">🗳️ 投票结果<br><br>';
+  resultHtml += announceLines.join('，');
+  resultHtml += '<br><br>';
+  if(res.idiotRevealed){
+    resultHtml += eliminated.name + ' 被公投出局，翻牌为白神，'+eliminated.name+'仍留在场上，但本局游戏不可再投票';
+  } else if(res.whiteCatExtra){
+    resultHtml += eliminated.name + ' 被投票出局，但白猫多活一天';
+  } else if(eliminated.role === 'white_cat' && game.whiteCatLostAbility){
+    resultHtml += eliminated.name + ' <strong>'+maxVotes+'票出局</strong>（白猫翻牌能力已失效，仅剩最后狼牌时不能续命）';
+    resultHtml += '<br><br>（遗言环节）';
+  } else {
+    if(res.pufferfishPending){
+      // 河豚/学河豚隐狼暂缓击杀，等选择是否发动技能后再处理遗言
+      resultHtml += eliminated.name + ' <strong>'+maxVotes+'票出局</strong>（河豚技能待确认）';
+    } else {
+      resultHtml += eliminated.name + ' <strong>'+maxVotes+'票出局，请发表遗言</strong>';
+      resultHtml += '<br><br>（遗言环节）';
+    }
+    var cantShootVote = (eliminated.role === 'hunter' || eliminated.role === 'wolf_king' || (eliminated.role === 'mechanist' && game.mechanistRole === 'mechanist_hunter' && game.mechanistLearned === eliminated.id && !game.mechanistHunterShotUsed)) && eliminated.deathByPoison;
+    if(!res.pufferfishPending && cantShootVote){
+      var dReasonVote = eliminated.deathReason || '';
+      var sHintVote = dReasonVote.indexOf('毒') >= 0 ? '吃毒' : (dReasonVote.indexOf('摄') >= 0 ? '被摄梦' : '无法发动技能');
+      resultHtml += '<br><br>⛔ '+eliminated.name+'（'+game.getRoleName(eliminated.role)+'）'+sHintVote+'，无法发动技能';
+    } else if(!res.pufferfishPending) {
+      resultHtml += '<br><br>是否发动技能？5、4、3、2、1';
+    }
+  }
+  resultHtml += '</div>';
+  setResult(resultHtml);
+  setInfo('✅ 请播报上述结果');
+
+  lastNightDeaths = [{ playerId: eliminatedId, display: '被投票出局' }];
+  pendingVoteRes = res; // 保存res供遗言环节后续使用
+  checkPostVote(res);
+}
+
+function checkPostVote(res){
+  // 白神翻牌/白猫多活：单独确认步骤，不自动进入黑夜
+  if(res.idiotRevealed || res.whiteCatExtra){
+    var win0 = game.checkWin();
+    if(win0){ showGameOver(win0); return; }
+    setAction('继续','afterIdiotOrWhiteCat()');
+    return;
+  }
+  // 河豚技能选择：被投票出局的是河豚/学河豚的隐狼，先询问是否发动，再检查胜负
+  // （如果隐狼是最后一狼且学了河豚，不发动则狼死完好人胜，发动则带走投票者可能翻盘）
+  if(res.pufferfishPossible){
+    var p = game.getPlayerById(res.eliminated);
+    var isHiddenWolfPuffer = p.role === 'hidden_wolf';
+    var voterNames = [];
+    for(var vi=0;vi<game.pufferfishVoters.length;vi++){
+      var vp = game.getPlayerById(game.pufferfishVoters[vi]);
+      if(vp && vp.alive && vp.id !== res.eliminated) voterNames.push(vp.name);
+    }
+    var pType = isHiddenWolfPuffer ? '觉醒隐狼（学了河豚技能）' : '河豚';
+    setInfo('🐡 <strong>'+p.name+'（'+pType+'）被投票出局</strong><br><br>是否发动河豚技能？<br><br>发动：带走所有投票的玩家（'+voterNames.join('、')+'）<br>不发动：正常出局');
+    setDual('不发动技能','pufferfishDecline()','发动技能','pufferfishActivate()');
+    return;
+  }
+  // 非河豚情况：先检查胜负
+  var win = game.checkWin();
+  if(win){ showGameOver(win); return; }
+  // 警长被放逐，需要移交警徽
+  if(res.eliminated === game.police){
+    pendingVoteRes = res;
+    startTransferPolice();
+    return;
+  }
+  // 普通放逐：先遗言环节，再检查技能
+  if(res.eliminated !== null && !res.idiotRevealed && !res.whiteCatExtra){
+    setAction('遗言结束，继续','afterVoteLastWords()');
+    return;
+  }
+  if(res.wolfKingShot){
+    game.phase = 'wolf_king_shoot';
+    renderWolfKingShoot();
+    return;
+  }
+  if(res.hunterShot){
+    hunterShootAfterNight = false; // 白天投票触发的
+    renderHunterShoot();
+    return;
+  }
+  afterWolfKing();
+}
+
+// 河豚技能：选择发动
+function pufferfishActivate(){
+  saveCheckpoint('startVoteCollect');
+  var res = pendingVoteRes;
+  if(!res){ afterWolfKing(); return; }
+  var r = game.executePufferfishKill(res.eliminated);
+  if(r.success && r.targets.length > 0){
+    var pNames = [];
+    for(var i=0;i<r.targets.length;i++){
+      pNames.push(game.getPlayerById(r.targets[i]).name);
+    }
+    setResult(getCurrentResultHtml() + '<div class="info-box red">🐡 河豚发动技能，带走所有投票的玩家：<strong>'+pNames.join('、')+'</strong></div>');
+    toast('河豚带走：'+pNames.join('、'));
+  }
+  pendingVoteRes = null;
+  // 河豚发动后先检查胜负（此时河豚本人仍存活，如隐狼是最后一狼→狼阵营胜）
+  var win = game.checkWin();
+  if(win){ showGameOver(win); return; }
+  // 游戏继续：确认河豚本人的击杀
+  game.confirmElimination(res.eliminated);
+  // 再次检查胜负（河豚死后可能触发新的胜负条件）
+  var win2 = game.checkWin();
+  if(win2){ showGameOver(win2); return; }
+  // 检查警长是否在河豚带走的人中或就是河豚本人
+  if(game.police !== null){
+    var policeP = game.getPlayerById(game.police);
+    if(policeP && !policeP.alive){
+      pendingVoteRes = res;
+      startTransferPolice();
+      return;
+    }
+  }
+  // 继续检查是否有猎人/狼王技能需要发动
+  continueAfterPufferfish(res);
+}
+
+// 河豚技能：选择不发动
+function pufferfishDecline(){
+  var res = pendingVoteRes;
+  if(!res){ afterWolfKing(); return; }
+  pendingVoteRes = null;
+  // 确认击杀（河豚本人出局）
+  game.confirmElimination(res.eliminated);
+  // 检查胜负（此时可能最后一狼已死，好人胜）
+  var win = game.checkWin();
+  if(win){ showGameOver(win); return; }
+  // 检查警长被放逐
+  if(res.eliminated === game.police){
+    pendingVoteRes = res;
+    startTransferPolice();
+    return;
+  }
+  continueAfterPufferfish(res);
+}
+
+function continueAfterPufferfish(res){
+  // 遗言环节
+  if(res.eliminated !== null && !res.idiotRevealed && !res.whiteCatExtra){
+    setAction('遗言结束，继续','afterVoteLastWords()');
+    return;
+  }
+  if(res.wolfKingShot){
+    game.phase = 'wolf_king_shoot';
+    renderWolfKingShoot();
+    return;
+  }
+  if(res.hunterShot){
+    hunterShootAfterNight = false;
+    renderHunterShoot();
+    return;
+  }
+  afterWolfKing();
+}
+
+function afterVoteLastWords(){
+  var res = pendingVoteRes;
+  if(!res){
+    // 如果没有pendingVoteRes（非警长被放逐路径），直接走afterWolfKing
+    afterWolfKing();
+    return;
+  }
+  pendingVoteRes = null;
+  if(res.wolfKingShot){
+    game.phase = 'wolf_king_shoot';
+    renderWolfKingShoot();
+    return;
+  }
+  if(res.hunterShot){
+    hunterShootAfterNight = false; // 白天投票触发的
+    renderHunterShoot();
+    return;
+  }
+  // 放逐后检查警长是否死亡，当场移交
+  if(checkPoliceDeath('day')) return;
+  afterWolfKing();
+}
+
+function afterIdiotOrWhiteCat(){
+  clearResult();
+  var win = game.checkWin();
+  if(win){ showGameOver(win); return; }
+  afterWolfKing();
+}
+
+function renderWolfKingShoot(){
+  clearResult();
+  setInfo('👑 <strong>狼王发动技能！</strong><br>点击一名玩家带走');
+  currentPhaseTarget = null;
+  renderGrid('wolf_king_shoot');
+  setDual('狼王不开枪','afterWolfKing()','确认开枪','confirmWolfKingShoot()');
+}
+
+function confirmWolfKingShoot(){
+  saveCheckpoint('renderWolfKingShoot');
+  if(currentPhaseTarget===null){ toast('请先选择目标'); return; }
+  var r = game.wolfKingShoot(currentPhaseTarget);
+  if(r.success){
+    toast('狼王带走：'+r.targetName);
+    game._lastEliminatedName = r.targetName;
+    setResult(getCurrentResultHtml() + '<div class="info-box blue">👑 狼王带走了 '+r.targetName+'，无遗言</div>');
+    // 检查被打死的是不是猎人（猎人只有被毒才不能开枪，狼王崩死可以开枪）
+    var target = game.getPlayerById(currentPhaseTarget);
+    if(target && target.role === 'hunter' && !target.deathByPoison){
+      hunterShootAfterNight = false;
+      renderHunterShoot();
+      return;
+    }
+  }
+  // 狼王开枪后，检查是否打死了警长，如果是当场移交
+  if(checkPoliceDeath('day')) return;
+  afterWolfKing();
+}
+
+function afterWolfKing(){
+  var win = game.checkWin();
+  if(win){ showGameOver(win); return; }
+  // 检查白天是否有警长死亡（狼王开枪可能打死警长）
+  if(checkPoliceDeath('day')) return;
+  clearResult();
+  setInfo('天黑请闭眼');
+  setAction('进入第 '+(game.day+1)+' 夜','beginNight()');
+}
+
+// ---- 移交警徽 ----
+function startTransferPolice(){
+  game.phase = 'transfer_police';
+  currentPhaseTarget = null;
+  var p = game.getPlayerById(game.police);
+  if(!p){ game.police = null; afterWolfKing(); return; }
+  if(!policeTransferFromNight && !policeTransferAfterExplode) clearResult();
+  setInfo('🏅 <strong>警徽移交</strong><br>'+p.name+'是否移交警徽？<br><br>点击一名活着的玩家移交警徽，或撕掉警徽');
+  renderGrid('transfer_police');
+  setDual('撕掉警徽','tearPoliceBadge()','确认移交','confirmTransferPolice()');
+}
+
+function tearPoliceBadge(){
+  saveCheckpoint('startTransferPolice');
+  var p = game.getPlayerById(game.police);
+  game.police = null;
+  toast(p.name+' 撕掉警徽');
+  setInfo(getCurrentInfoHtml() + '<br><br>🏅 警徽已撕掉');
+  if(policeTransferFromNight){
+    policeTransferFromNight = false;
+    var win = game.checkWin();
+    if(win){ showGameOver(win); return; }
+    startSpeech();
+  } else if(policeTransferAfterExplode){
+    policeTransferAfterExplode = false;
+    // 自爆/决斗后移交警徽完成
+    if(knightDuelWolfKingPending){
+      knightDuelWolfKingPending = false;
+      var win2 = game.checkWin();
+      if(win2){ showGameOver(win2); return; }
+      game.phase = 'wolf_king_shoot';
+      renderWolfKingShoot();
+    } else {
+      // 自爆后进入黑夜
+      clearResult();
+      setInfo('🐺 <strong>天黑请闭眼</strong>');
+      setAction('进入第 '+(game.day+1)+' 夜','beginNight()');
+    }
+  } else {
+    resumeCheckPostVote();
+  }
+}
+
+function confirmTransferPolice(){
+  saveCheckpoint('startTransferPolice');
+  if(currentPhaseTarget===null){ toast('请先选择移交目标'); return; }
+  var p = game.getPlayerById(currentPhaseTarget);
+  if(!p || !p.alive){ toast('目标已出局'); return; }
+  var oldP = game.getPlayerById(game.police);
+  game.police = currentPhaseTarget;
+  toast('🏅 警徽移交给：'+p.name);
+  if(policeTransferFromNight){
+    policeTransferFromNight = false;
+    setResult(getCurrentResultHtml() + '<div class="info-box green">🏅 '+oldP.name+' 将警徽移交给 '+p.name+'</div>');
+    var win = game.checkWin();
+    if(win){ showGameOver(win); return; }
+    startSpeech();
+  } else if(policeTransferAfterExplode){
+    policeTransferAfterExplode = false;
+    setResult(getCurrentResultHtml() + '<div class="info-box green">🏅 '+oldP.name+' 将警徽移交给 '+p.name+'</div>');
+    if(knightDuelWolfKingPending){
+      // 骑士戳死狼王警长，移交后进狼王开枪
+      knightDuelWolfKingPending = false;
+      game.phase = 'wolf_king_shoot';
+      renderWolfKingShoot();
+    } else {
+      clearInfo();
+      setInfo('🐺 <strong>天黑请闭眼</strong>');
+      setAction('进入第 '+(game.day+1)+' 夜','beginNight()');
+    }
+  } else {
+    clearResult();
+    setResult('<div class="info-box yellow">📜 <strong>法官播报参考</strong></div><div class="info-box green">🏅 '+oldP.name+' 将警徽移交给 '+p.name+'</div>');
+    resumeCheckPostVote();
+  }
+}
+
+function resumeCheckPostVote(){
+  var res = pendingVoteRes;
+  pendingVoteRes = null;
+  // 警长移交后，检查是否有狼王/猎人技能需要发动
+  if(res){
+    if(res.wolfKingShot){
+      game.phase = 'wolf_king_shoot';
+      renderWolfKingShoot();
+      return;
+    }
+    if(res.hunterShot){
+      hunterShootAfterNight = false;
+      renderHunterShoot();
+      return;
+    }
+  }
+  afterWolfKing();
+}
+
+function getCurrentInfoHtml(){
+  return $('game-info').innerHTML || '';
+}
+
+// ============================================================
+// 游戏结束
+// ============================================================
+function showGameOver(win){
+  game.phase = 'game_over';
+  var summaryHtml = buildGameSummary();
+  var cls = win.winner==='good'?'green':'red';
+  var txt = win.winner==='good'?'🎉 好人阵营胜利！':'🐺 狼人阵营胜利！';
+  setInfo('<div class="info-box '+cls+'"><strong>'+txt+'</strong><br>'+win.reason+'</div>');
+  setResult(summaryHtml);
+  setAction('🏆 MVP投票','startMvpVote()');
+}
+
+function buildGameSummary(){
+  var html = '<div class="info-box yellow">📜 <strong>本局总结</strong></div>';
+
+  // 身份揭示（先神，再狼，最后民）—— 放在最上面
+  html += '<div class="summary-section"><h4>🃏 身份揭示</h4>';
+  var godsArr = [], wolvesArr = [], villagersArr = [];
+  for(var i=0;i<game.players.length;i++){
+    var p = game.players[i];
+    var r = ROLES[p.role];
+    var tm = game.getTeam(p);
+    var info = p.name+'：' + r.icon + ' ' + r.name;
+    if(!p.alive) info += ' [第'+p.deathDay+'天出局]';
+    if(tm === 'wolf') wolvesArr.push(info);
+    else if(tm === 'god') godsArr.push(info);
+    else villagersArr.push(info);
+  }
+  function renderGroup(title, arr, color){
+    if(arr.length === 0) return '';
+    var s = '<div style="margin:4px 0;color:'+color+';font-weight:bold">【'+title+'】</div>';
+    for(var k=0;k<arr.length;k++){
+      s += '<div class="summary-identity" style="color:'+color+'">'+arr[k]+'</div>';
+    }
+    return s;
+  }
+  html += renderGroup('神职', godsArr, 'var(--god)');
+  html += renderGroup('狼人', wolvesArr, 'var(--wolf)');
+  html += renderGroup('平民', villagersArr, 'var(--villager)');
+  html += '</div>';
+
+  // 每日淘汰情况 —— 放在下面，带号码+身份+原因
+  html += '<div class="summary-section"><h4>📅 每日淘汰情况</h4>';
+  var maxDay = 0;
+  for(var i=0;i<game.history.length;i++){
+    if(game.history[i].day > maxDay) maxDay = game.history[i].day;
+  }
+  for(var d=1;d<=maxDay;d++){
+    var dayEntries = [];
+    var shootEntries = []; // 当天开枪记录
+    for(var j=0;j<game.history.length;j++){
+      var h = game.history[j];
+      if(h.day !== d) continue;
+      var p = game.getPlayerById(h.playerId);
+      if(!p) continue;
+      if(h.action === 'hunter_shoot' || h.action === 'wolf_king_shoot'){
+        var shooterRole = game.getRoleName(p.role);
+        shootEntries.push({ action: h.action, pid: p.id, name: p.name, role: shooterRole });
+        continue;
+      }
+      var roleName = game.getRoleName(p.role);
+      var entry = p.name+'（'+roleName+'）';
+      switch(h.action){
+        case 'night_kill': entry += '夜间被杀'; break;
+        case 'night_poison': entry += '被女巫毒杀'; break;
+        case 'vote_out': entry += '公投出局'; break;
+        case 'wolf_explode': entry += '自爆'; break;
+        case 'knight_duel_win': entry += '被骑士决斗出局'; break;
+        case 'knight_duel_lose': entry += '骑士决斗失败出局'; break;
+        case 'blood_mix_death': entry += '混血儿殉情'; break;
+        case 'dreamweaver_death': entry += '摄梦人殉情'; break;
+        case 'dreamweaver_follow_death': entry += '跟随摄梦人殉情'; break;
+        case 'dream_double_kill': entry += '被摄梦人双摄死亡'; break;
+        case 'pufferfish_kill': entry += '被河豚带走'; break;
+        case 'white_cat_death': entry += '白猫到期'; break;
+        case 'merchant_death': entry += '商人死亡'; break;
+        default: entry += '出局';
+      }
+      dayEntries.push(entry);
+    }
+    // 合并开枪记录到对应死亡日
+    for(var s=0;s<shootEntries.length;s++){
+      var se = shootEntries[s];
+      var shooterText = (se.action==='hunter_shoot'?'猎人':'狼王');
+      dayEntries.push('（'+shooterText+'开枪带走'+se.name+'）');
+    }
+    if(dayEntries.length > 0){
+      html += '<div class="summary-day">第'+d+'天：' + dayEntries.join('；') + '</div>';
+    } else {
+      html += '<div class="summary-day">第'+d+'天：平安夜</div>';
+    }
+  }
+  html += '</div>';
+
+  return html;
+}
+
+// ============================================================
+// MVP投票
+// ============================================================
+function startMvpVote(){
+  clearResult();
+  setInfo('🏆 <strong>MVP环节</strong><br><br>请所有玩家选出本局游戏心目中的MVP<br><br>法官口头宣布结果即可');
+  setAction('重新开始','confirmReset()');
+}
+
+// ============================================================
+// 玩家网格渲染
+// ============================================================
+function renderGrid(phase){
+  var g = $('game-grid');
+  if(!g) return;
+  g.innerHTML = '';
+  for(var i=0;i<game.players.length;i++){
+    (function(p){
+      var card = document.createElement('div');
+      card.className = 'player-card';
+      var isPolicePhase = (phase==='police'||phase==='police_withdraw'||phase==='police_select'||phase==='police_list');
+      if(!p.alive && !isPolicePhase) card.classList.add('dead');
+
+      // 死亡方式标记（警长竞选阶段不显示，因为玩家还不知道谁死了）
+      var deathTag = '';
+      if(!p.alive && p.deathReason && !isPolicePhase){
+        deathTag = '<div class="role-info" style="color:var(--red)">💀'+p.deathReason+'</div>';
+      }
+
+      var tm = game.getTeam(p);
+      if(tm==='wolf') card.classList.add('wolf-team');
+      else if(tm==='god') card.classList.add('god-team');
+      else card.classList.add('villager-team');
+
+      // 上警标记（仅在上警和退水阶段显示）
+      if((phase==='police' || phase==='police_select' || phase==='police_withdraw' || phase==='police_list') && game.policeCandidates && game.policeCandidates.indexOf(p.id)>=0){
+        card.classList.add('police-mark');
+        if(phase !== 'police_withdraw' || policeWithdrawIds.indexOf(p.id)<0){
+          card.classList.add('police-selected');
+        }
+      }
+      // 退水标记
+      if(phase==='police_withdraw' && policeWithdrawIds.indexOf(p.id)>=0){
+        card.classList.add('withdraw-mark');
+      }
+      // 警长标记
+      if(game.police===p.id) card.classList.add('sheriff');
+      // 选警长临时高亮（闪烁动画）
+      if(phase==='police_select' && selectedPoliceCandidate===p.id) card.classList.add('police-confirmed');
+      // 当前环节目标高亮
+      if(currentPhaseTarget === p.id) card.classList.add('selected');
+
+      var rn = game.getRoleName(p.role);
+      var ri = game.getRoleIcon(p.role);
+      var extra = '';
+      if(p.recruited) extra += '<div class="role-info" style="color:var(--red)">[已转化]</div>';
+      if(p.whiteCatDead) extra += '<div class="role-info" style="color:var(--yellow)">[多活一天]</div>';
+      if(p.idiotRevealed) extra += '<div class="role-info" style="color:var(--yellow)">[已翻牌]</div>';
+      if(p.hasSkill) extra += '<div class="role-info" style="color:var(--blue)">[有技能]</div>';
+      if(p.role === 'blood_mix' && game.bloodMixInfo){
+        var teamLabel = game.bloodMixInfo.targetTeam === 'wolf' ? '[狼人混]' : '[好人混]';
+        extra += '<div class="role-info" style="color:var(--yellow)">'+teamLabel+'</div>';
+      }
+      if(p.role === 'lonely_girl' && game.lonelyGirlTarget !== null){
+        var lgTarget = game.getPlayerById(game.lonelyGirlTarget);
+        if(lgTarget) extra += '<div class="role-info" style="color:var(--accent2)">[榜样:'+lgTarget.name+']</div>';
+      }
+      if(p.recruited && game.convertedHasKillRight(p)){
+        extra += '<div class="role-info" style="color:var(--red)">[最后一狼·带刀]</div>';
+      }
+      if(game.whiteCatLostAbility && p.role === 'white_cat' && p.alive){
+        extra += '<div class="role-info" style="color:var(--red)">[翻牌已失效]</div>';
+      }
+      // 隐狼学习目标显示
+      if(p.role === 'hidden_wolf' && game.hiddenWolfLearned !== null){
+        var hwLearnedP = game.getPlayerById(game.hiddenWolfLearned);
+        if(hwLearnedP) extra += '<div class="role-info" style="color:var(--accent2)">[学了:'+hwLearnedP.name+']</div>';
+      }
+      card.innerHTML = '<div class="num">#'+(p.id+1)+'</div><div class="pname">'+ri+' '+rn+'</div>'+extra+deathTag;
+
+      var selectable = isSelectable(p, phase);
+      if(selectable){
+        card.onclick = function(){ onGridClick(p.id, phase); };
+      } else if(p.alive && phase!=='speech' && phase!=='wolf_explode'){
+        card.classList.add('unselectable');
+      }
+
+      g.appendChild(card);
+    })(game.players[i]);
+  }
+}
+
+function onGridClick(pid, phase){
+  if(phase === 'police'){
+    togglePoliceCandidate(pid);
+    return;
+  }
+  if(phase === 'police_withdraw'){
+    togglePoliceWithdraw(pid);
+    return;
+  }
+  // 通灵师、机械通灵师、魔镜少女：点击直接全屏展示身份
+  if(phase === 'necromancer'){
+    onNecromancerPlayerClick(pid);
+    return;
+  }
+  if(phase === 'mechanist_necromancer'){
+    onMechanistNecromancerPlayerClick(pid);
+    return;
+  }
+  if(phase === 'magic_mirror'){
+    onMagicMirrorPlayerClick(pid);
+    return;
+  }
+  // 机械狼学习：点击全屏展示目标身份，同时选中
+  if(phase === 'mechanist'){
+    onMechanistLearnClick(pid);
+    return;
+  }
+  // 隐狼首夜学习：点击全屏展示目标身份，同时选中
+  if(phase === 'hidden_wolf' && game.day === 1){
+    onHiddenWolfLearnClick(pid);
+    return;
+  }
+  // 其他阶段：高亮选中，不自动执行
+  currentPhaseTarget = (currentPhaseTarget === pid) ? null : pid;
+  renderGrid(phase);
+}
+
+function isSelectable(p, phase){
+  var isPolicePhase = (phase==='police'||phase==='police_withdraw'||phase==='police_select'||phase==='police_list');
+  if(!p.alive && !isPolicePhase) return false;
+  switch(phase){
+    case 'wolf': return true;
+    case 'seer': return p.role!=='seer';
+    case 'magic_mirror': return p.role!=='magic_mirror';
+    case 'witch_poison': return p.role!=='witch';
+    case 'guard': return p.id!==game.lastGuardTarget;
+    case 'gargoyle': return isAdjacentToGargoyle(p);
+    case 'hidden_wolf': return p.role!=='hidden_wolf';
+    case 'hidden_wolf_skill': return p.role!=='hidden_wolf' && p.alive;
+    case 'hidden_wolf_kill': return p.alive;
+    case 'converted_kill': return p.alive;
+    case 'dreamweaver': return p.role !== 'dreamweaver'; // 禁止自摄（摄梦人不能选自己）
+    case 'mechanist':
+      // 机械狼不能选自己
+      var mechP = game.players.filter(function(x){return x.role==='mechanist';})[0];
+      return mechP ? p.id !== mechP.id : true;
+    case 'mechanist_guard': return p.id !== game.mechanistGuardLastTarget;
+    case 'necromancer': return p.role !== 'necromancer' && game.necromancerChecked.indexOf(p.id) < 0; // 不能查自己，不能重复查
+    case 'mechanist_witch_poison':
+      // 不能选机械女巫自己
+      var mwP = game.players.filter(function(x){return x.role==='mechanist' && game.mechanistRole==='mechanist_witch';})[0];
+      return mwP ? p.id !== mwP.id : true;
+    case 'mechanist_necromancer': return p.role !== 'mechanist' && game.mechanistNecromancerChecked.indexOf(p.id) < 0; // 不能查自己，不能重复查
+    case 'miracle_merchant': return p.role!=='miracle_merchant' && !game.isWolfTeam(p);
+    case 'blood_mix': return p.role!=='blood_mix';
+    case 'hunter_shoot': return true;
+    case 'wolf_king_shoot': return true;
+    case 'knight_duel': return p.role!=='knight';
+    case 'vote': return !p.idiotRevealed && !p.whiteCatDead;
+    case 'police': return true;
+    case 'police_withdraw': return game.policeCandidates.indexOf(p.id)>=0;
+    case 'transfer_police': return p.alive && p.id!==game.police;
+    case 'wolf_explode':
+      if(p.recruited) return false; // 转化者永远不能自爆
+      if(p.role === 'hidden_wolf') return false; // 隐狼不能自爆
+      if(p.role === 'mechanist') return false; // 机械狼不能自爆
+      return game.isWolfTeam(p);
+    case 'lonely_girl':
+      // 孤独少女不能选自己做榜样
+      var lgP = game.getAliveRole('lonely_girl')[0];
+      return lgP ? p.id !== lgP.id : true;
+    case 'speech': return false;
+    default: return false;
+  }
+}
+
+function isAdjacentToGargoyle(p){
+  var g = game.getCurrentGargoyle();
+  if(!g) return false;
+  var gi = game.players.indexOf(g);
+  var pi = game.players.indexOf(p);
+  var diff = Math.abs(gi-pi);
+  return (diff===1 || diff===game.players.length-1);
+}
+
+// ============================================================
+// 查看身份
+// ============================================================
+function showRoleSummary(){
+  var content = $('modal-content');
+  if(!content) return;
+  content.innerHTML = '';
+  for(var i=0;i<game.players.length;i++){
+    var p = game.players[i];
+    var r = ROLES[p.role];
+    var tm = game.getTeam(p);
+    var color = tm==='wolf'?'var(--red)':tm==='god'?'var(--green)':'var(--muted)';
+    var line = document.createElement('div');
+    line.style = 'padding:4px 0;border-bottom:1px solid var(--border);color:'+color;
+    line.innerHTML = '<strong>'+p.name+'</strong>：'+(r?r.icon:'❓')+' '+(r?r.name:'未知')+' ['+tm+']';
+    if(p.recruited) line.innerHTML += ' <span style="color:var(--red)">[已转化]</span>';
+    if(!p.alive) line.innerHTML += ' <span style="color:var(--muted)">[已出局]</span>';
+    if(p.whiteCatDead) line.innerHTML += ' <span style="color:var(--yellow)">[多活一天]</span>';
+    if(p.recruited && game.convertedHasKillRight(p)) line.innerHTML += ' <span style="color:var(--red)">[最后一狼·带刀]</span>';
+    if(p.role === 'lonely_girl' && game.lonelyGirlTarget !== null){
+      var lgT = game.getPlayerById(game.lonelyGirlTarget);
+      if(lgT) line.innerHTML += ' <span style="color:var(--accent2)">[榜样:'+lgT.name+']</span>';
+    }
+    content.appendChild(line);
+  }
+  $('modal-overlay').classList.add('active');
+}
+
+// ============================================================
+// 重置
+// ============================================================
+function confirmReset(){
+  if(confirm('确定要重新开始吗？')){
+    game = null;
+    selectedBoardId = null;
+    playerCount = 12;
+    setupAssignments = {};
+    currentPhaseTarget = null;
+    selectedGuardTarget = null;
+    policeWithdrawIds = [];
+    undoStack = [];
+    _lastCpKey = null;
+    gargoyleKillHandled = false;
+    policeExplodeReturnFn = null;
+    policeTransferFromNight = false;
+    policeTransferAfterExplode = false;
+    voteRecords = {};
+    voteModalTarget = null;
+    voteModalSelected = [];
+    $('player-count-display').textContent = '12';
+    var all = document.querySelectorAll('.board-card');
+    for(var j=0;j<all.length;j++) all[j].classList.remove('selected');
+    showScreen('screen-board');
+  }
+}
+</script>
+</body>
+</html>
